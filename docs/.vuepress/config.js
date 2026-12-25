@@ -28,7 +28,7 @@ export default defineUserConfig({
   }),
 
   theme: hopeTheme({
-    hostname: 'https://xp-ww.github.io',
+    hostname: 'https://blog.xpww.cn',
 
     author: { name: '苏禾', url: 'https://github.com/XP-WW' },
     favicon: '/favicon.svg',

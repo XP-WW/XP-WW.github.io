@@ -2,7 +2,7 @@
 
 程序员苏禾的个人博客，基于 [VuePress 2](https://vuepress.vuejs.press/) + [vuepress-theme-hope](https://theme-hope.vuejs.press/) 构建，纯静态、无数据库，通过 GitHub Actions 部署到 GitHub Pages。
 
-在线地址：<https://xp-ww.github.io/>
+在线地址：<https://blog.xpww.cn/>
 
 ## 本地开发
 
