@@ -7,7 +7,7 @@
  * - name:  项目名称（必填）
  * - desc:  一句话介绍（必填）
  * - link:  项目主页 / 演示地址，整卡点击跳转（必填）
- * - repo:  GitHub 仓库地址，显示卡片右下角的小链接（可选）
+ * - repo:  GitHub 仓库地址，显示卡片右下角的按钮（可选）
  * - tags:  标签数组（可选）
  */
 const projects = [
@@ -19,6 +19,8 @@ const projects = [
     tags: ['开发工具', '桌面应用', '跨平台'],
   },
 ]
+
+const domain = (url) => url.replace(/^https?:\/\//, '').replace(/\/$/, '')
 </script>
 
 <template>
@@ -26,32 +28,40 @@ const projects = [
     <a
       v-for="p in projects"
       :key="p.name"
-      class="project-card"
+      class="project-card no-external-link-icon"
       :href="p.link"
       target="_blank"
       rel="noopener noreferrer"
     >
-      <div class="project-head">
-        <div class="project-icon" aria-hidden="true">{{ p.name[0] }}</div>
-        <div class="project-title-wrap">
-          <div class="project-name">{{ p.name }}</div>
-          <div class="project-link">{{ p.link.replace(/^https?:\/\//, '') }}</div>
+      <div class="project-icon" aria-hidden="true">{{ p.name[0] }}</div>
+
+      <div class="project-body">
+        <div class="project-title-row">
+          <span class="project-name">{{ p.name }}</span>
+          <span class="project-domain">{{ domain(p.link) }}</span>
+          <span class="project-arrow" aria-hidden="true">↗</span>
         </div>
-        <span class="project-arrow" aria-hidden="true">↗</span>
-      </div>
-      <p class="project-desc">{{ p.desc }}</p>
-      <div class="project-foot">
-        <div v-if="p.tags?.length" class="project-tags">
-          <span v-for="t in p.tags" :key="t" class="project-tag">{{ t }}</span>
+
+        <p class="project-desc">{{ p.desc }}</p>
+
+        <div class="project-meta">
+          <div v-if="p.tags?.length" class="project-tags">
+            <span v-for="t in p.tags" :key="t" class="project-tag">{{ t }}</span>
+          </div>
+          <a
+            v-if="p.repo"
+            class="project-repo no-external-link-icon"
+            :href="p.repo"
+            target="_blank"
+            rel="noopener noreferrer"
+            @click.stop
+          >
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+            </svg>
+            GitHub
+          </a>
         </div>
-        <a
-          v-if="p.repo"
-          class="project-repo"
-          :href="p.repo"
-          target="_blank"
-          rel="noopener noreferrer"
-          @click.stop
-        >GitHub</a>
       </div>
     </a>
   </div>
@@ -59,18 +69,18 @@ const projects = [
 
 <style scoped>
 .my-projects {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 1rem;
-  margin-top: 1.2rem;
+  margin-top: 1.4rem;
 }
 
 .project-card {
   display: flex;
-  flex-direction: column;
-  padding: 1.1rem 1.2rem;
+  gap: 1.1rem;
+  padding: 1.4rem 1.5rem;
   border: 1px solid var(--vp-c-border, #e2e2e3);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--vp-c-bg-soft, #f6f6f7);
   color: inherit;
   text-decoration: none !important;
@@ -83,7 +93,7 @@ const projects = [
 .project-card:hover {
   transform: translateY(-3px);
   border-color: var(--vp-c-accent, #3eaf7c);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
 }
 
 html[data-theme='dark'] .project-card {
@@ -91,52 +101,50 @@ html[data-theme='dark'] .project-card {
 }
 
 html[data-theme='dark'] .project-card:hover {
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-}
-
-.project-head {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
 .project-icon {
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.4rem;
+  font-size: 1.7rem;
   font-weight: 700;
   color: #fff;
   background: linear-gradient(135deg, #6366f1, #22d3ee);
 }
 
-.project-title-wrap {
+.project-body {
   min-width: 0;
   flex: 1;
 }
 
+.project-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
 .project-name {
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   font-weight: 600;
   line-height: 1.3;
 }
 
-.project-link {
+.project-domain {
   font-size: 0.78rem;
   color: var(--vp-c-text-mute, #8a8a8e);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .project-arrow {
+  margin-left: auto;
   flex-shrink: 0;
   color: var(--vp-c-text-mute, #8a8a8e);
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   transition: color 0.2s ease;
 }
 
@@ -145,30 +153,30 @@ html[data-theme='dark'] .project-card:hover {
 }
 
 .project-desc {
-  flex: 1;
-  margin: 0.7rem 0 0.9rem;
-  font-size: 0.88rem;
-  line-height: 1.6;
+  margin: 0.55rem 0 0.9rem;
+  font-size: 0.92rem;
+  line-height: 1.7;
   color: var(--vp-c-text-mute, #67676c);
 }
 
-.project-foot {
+.project-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.8rem;
+  flex-wrap: wrap;
 }
 
 .project-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.45rem;
 }
 
 .project-tag {
-  font-size: 0.72rem;
-  line-height: 1.4;
-  padding: 0.1rem 0.55rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  padding: 0.08rem 0.7rem;
   border: 1px solid var(--vp-c-border, #e2e2e3);
   border-radius: 999px;
   color: var(--vp-c-text-mute, #67676c);
@@ -176,13 +184,23 @@ html[data-theme='dark'] .project-card:hover {
 
 .project-repo {
   flex-shrink: 0;
-  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
   font-weight: 500;
+  padding: 0.28rem 0.85rem;
+  border: 1px solid var(--vp-c-accent, #3eaf7c);
+  border-radius: 999px;
   color: var(--vp-c-accent, #3eaf7c);
   text-decoration: none !important;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
 }
 
 .project-repo:hover {
-  text-decoration: underline !important;
+  background: var(--vp-c-accent, #3eaf7c);
+  color: #fff;
 }
 </style>

@@ -1,0 +1,78 @@
+// 首页全屏 Hero 背景图的可读性优化
+
+.vp-hero-info-wrapper.hero-fullscreen {
+  // 背景图上覆盖一层轻量暗色遮罩
+  .vp-hero-mask::after {
+    background: rgba(0, 0, 0, 0.22);
+  }
+
+  // 主标题：白色 + 阴影（覆盖默认的绿色渐变文字）
+  .vp-hero-title {
+    background: none;
+    -webkit-text-fill-color: #fff;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
+    margin: 0.2rem 0 0.3rem;
+    line-height: 1.25;
+  }
+
+  // 标语：白色 + 阴影
+  #main-description {
+    color: rgba(255, 255, 255, 0.95);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+    margin: 0.4rem 0 0;
+  }
+}
+
+// 打字机效果：禁用 Hero 文字的掉落进场动画（DropTransition 用的是内联样式，
+// 必须用 !important 覆盖），打字过程由 HeroTypewriter 组件驱动
+.vp-hero-title,
+#main-description {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+// 打字光标
+.vp-hero-title.is-typing::after,
+#main-description.is-typing::after {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 0.85em;
+  margin-left: 5px;
+  background: #fff;
+  animation: hero-caret-blink 0.75s step-end infinite;
+}
+
+#main-description.is-typing::after {
+  height: 1em;
+  vertical-align: -0.12em;
+}
+
+@keyframes hero-caret-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
+}
+
+// 首页没有任何滚动内容时：去掉滚动提示箭头，
+// 并隐藏页脚、去掉页面底部 32px 内边距，
+// 避免整页高度超过一屏产生无意义的滚动条
+.vp-hero-info-wrapper .vp-hero-slide-down-button {
+  display: none !important;
+}
+
+body:has(.vp-hero-info-wrapper.hero-fullscreen) {
+  .vp-footer-wrapper {
+    display: none;
+  }
+
+  .vp-page {
+    padding-bottom: 0;
+  }
+}

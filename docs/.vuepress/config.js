@@ -5,11 +5,11 @@ import { hopeTheme } from 'vuepress-theme-hope'
 export default defineUserConfig({
   base: '/',
   lang: 'zh-CN',
-  title: '苏禾的博客',
+  title: '程序员苏禾',
   description: '程序员苏禾的个人博客，记录全栈开发实践与技术成长。',
 
   head: [
-    ['link', { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
+    ['link', { rel: 'icon', href: '/logo.png', type: 'image/png' }],
   ],
 
   // vite 8 (rolldown) 下 SSR 构建会错误外部化部分 VuePress 生态包，
@@ -31,18 +31,14 @@ export default defineUserConfig({
     hostname: 'https://blog.xpww.cn',
 
     author: { name: '苏禾', url: 'https://github.com/XP-WW' },
-    favicon: '/favicon.svg',
-    logo: '/logo.svg',
+    favicon: '/logo.png',
+    logo: '/logo.png',
     repo: 'https://github.com/XP-WW/XP-WW.github.io',
     docsBranch: 'main',
     docsDir: 'docs',
 
     navbar: [
       { text: '首页', link: '/' },
-      { text: '文章', link: '/article/' },
-      { text: '分类', link: '/category/' },
-      { text: '标签', link: '/tag/' },
-      { text: '时间轴', link: '/timeline/' },
       { text: '项目', link: '/projects.html' },
       { text: '关于我', link: '/intro.html' },
     ],
@@ -53,7 +49,7 @@ export default defineUserConfig({
     // 博客主页博主信息卡片
     blog: {
       name: '苏禾',
-      avatar: '/avatar.svg',
+      avatar: '/logo.png',
       description: '00 后在职全栈程序员，写代码，也写思考。',
       intro: '/intro.html',
       medias: {
