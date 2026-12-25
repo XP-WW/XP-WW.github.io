@@ -40,6 +40,7 @@ export default defineUserConfig({
     navbar: [
       { text: '首页', link: '/' },
       { text: '项目', link: '/projects.html' },
+      { text: '工具箱', link: '/tools.html' },
       { text: '关于我', link: '/intro.html' },
     ],
 
@@ -66,6 +67,11 @@ export default defineUserConfig({
     displayFooter: true,
     footer: 'MIT Licensed | Copyright © 2026 苏禾',
     copyright: false,
+
+    // 预设主题色点显示在右上角「外观」弹层里。
+    // 注：rc.112 中只要 $theme-color 是列表预设点就会渲染，此选项实际未被读取；
+    // 任意自定义取色由 docs/.vuepress/components/ThemeColorPanel.vue 注入同一弹层。
+    themeColor: true,
 
     plugins: {
       // 开启博客页面：/article/ /star/ /category/ /tag/ /timeline/

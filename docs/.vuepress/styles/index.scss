@@ -1,5 +1,7 @@
 // 首页全屏 Hero 背景图的可读性优化
 
+@import './tools.scss';
+
 .vp-hero-info-wrapper.hero-fullscreen {
   // 背景图上覆盖一层轻量暗色遮罩
   .vp-hero-mask::after {
