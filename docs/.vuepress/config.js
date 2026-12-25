@@ -43,6 +43,7 @@ export default defineUserConfig({
       { text: '分类', link: '/category/' },
       { text: '标签', link: '/tag/' },
       { text: '时间轴', link: '/timeline/' },
+      { text: '项目', link: '/projects.html' },
       { text: '关于我', link: '/intro.html' },
     ],
 
