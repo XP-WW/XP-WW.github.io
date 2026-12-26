@@ -29,6 +29,7 @@ docs/
 ├── tools.md           # 工具箱
 ├── tools/             # 各工具详情页
 ├── links.md           # 开发导航
+├── photos.md          # 照片墙
 ├── intro.md           # 关于我
 └── posts/             # 文章（Markdown）
 ```
@@ -40,6 +41,12 @@ docs/
 - 开发导航的文档清单在 `data/links.js` 中的 `docs` 数组，`shortcuts` 指定首页的六个入口。图标在 `public/links/`，来源与许可见 [Devicon 授权文件](docs/.vuepress/public/links/LICENSE.txt)。全站搜索会同时索引文档说明和动态记录。
 - 首页有文章时会显示文章列表的前三篇。个人简介和签名在 `docs/intro.md`，技术栈在 `components/AboutMe.vue`。
 - 组件、样式和静态资源路径均相对于 `docs/.vuepress/`。插画制作和项目截图来源见[视觉素材说明](docs/.vuepress/artwork.md)。
+
+## 照片墙
+
+- 公开照片放在仓库根目录的 [photos/](photos/) 下。站长可从照片墙点击「站长发布」，通过 GitHub 上传 JPG、PNG 或 WebP 并提交到 main 分支。文件名会显示为标题。
+- VuePress 构建时使用 sharp 生成最长边 800 像素的缩略图和 2400 像素的大图，保留图片方向并去除元数据。公开仓库仍会保留原件，上传前请检查隐私信息。本地开发时增删图片后需重启预览。
+- 点击「上传照片」或拖入图片只会将压缩副本存入当前浏览器的 IndexedDB，单张原图上限为 25 MB。打开大图可以改名、下载或删除本机照片。清除网站数据会清空本机相册，请保留原图。
 
 ## 动态与订阅
 

@@ -4,6 +4,7 @@ import { hopeTheme } from 'vuepress-theme-hope'
 import { hostname, isArticle, prepareUpdates, writeFeed, feedPreview } from './feed.js'
 import { docs as resources } from './data/links.js'
 import milestones from './data/updates.js'
+import { preparePhotos } from './photos.js'
 
 export default defineUserConfig({
   base: '/',
@@ -11,7 +12,9 @@ export default defineUserConfig({
   title: '程序员苏禾',
   description: '程序员苏禾的个人博客，记录全栈开发实践与技术成长。',
 
-  onPrepared: prepareUpdates,
+  async onPrepared(app) {
+    await Promise.all([prepareUpdates(app), preparePhotos(app)])
+  },
   onPageUpdated: prepareUpdates,
   onGenerated: writeFeed,
 
@@ -65,6 +68,7 @@ export default defineUserConfig({
       { text: '项目', link: '/projects.html' },
       { text: '工具箱', link: '/tools.html', activeMatch: '^/tools[./]' },
       { text: '开发导航', link: '/links.html' },
+      { text: '照片墙', link: '/photos.html' },
       { text: '关于我', link: '/intro.html' },
     ],
 

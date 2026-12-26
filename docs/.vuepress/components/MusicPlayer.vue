@@ -1,551 +1,449 @@
 <script setup>
-// 迷你音乐播放器（导航栏弹层，跟随主题色）
-//
-// - 切页面不中断：注册为 rootComponents，挂在 Vue 应用根部
-// - 状态持久化：歌单序号 / 音量 / 循环模式 / 播放进度存 localStorage
-// - 浏览器自动播放策略：进入页面不自动播放，等用户点一次播放
-// - 歌单在 docs/.vuepress/music/playlist.js 配置
-
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import playlist from '../music/playlist.js'
+import SiteIcon from './SiteIcon.vue'
 
 const STORAGE_KEY = 'VUEPRESS_MUSIC_PLAYER'
+const modes = {
+  all: { label: '列表循环', next: 'one' },
+  one: { label: '单曲循环', next: 'none' },
+  none: { label: '播完即停', next: 'all' },
+}
 
 const audioEl = ref(null)
-const currentIndex = ref(0)
-const playing = ref(false)
-const currentTime = ref(0)
-const duration = ref(0)
+const index = ref(0)
+const track = computed(() => playlist[index.value])
+const time = ref(0)
+const length = ref(0)
+const duration = computed(() => length.value || track.value?.duration || 0)
 const volume = ref(0.8)
-const loopMode = ref('all') // all 列表循环 | one 单曲循环 | none 播完即停
+const muted = ref(false)
+const sound = computed(() => muted.value ? 0 : volume.value)
+const mode = ref('all')
+const playing = ref(false)
+const waiting = ref(false)
 const showList = ref(false)
+const error = ref('')
+const progress = computed(() => duration.value ? 100 * time.value / duration.value : 0)
+const singleTrack = playlist.length === 1
+const modeHint = ref('')
+let hintTimer
 
-const current = computed(() => playlist[currentIndex.value] ?? null)
-const progress = computed(() =>
-  duration.value > 0 ? (currentTime.value / duration.value) * 100 : 0,
-)
-
-const LOOP_MODES = {
-  all: { label: '列表循环', icon: '🔁' },
-  one: { label: '单曲循环', icon: '🔂' },
-  none: { label: '不循环', icon: '▶️' },
+function clock(value) {
+  return [Math.floor(value / 60), Math.floor(value % 60)]
+    .map((part) => String(part).padStart(2, '0')).join(':')
 }
 
-function formatTime(sec) {
-  if (!Number.isFinite(sec)) return '00:00'
-  const m = Math.floor(sec / 60)
-  const s = Math.floor(sec % 60)
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-}
-
-// ---------- 状态持久化 ----------
-
-let saveTimer = null
-
-function persist() {
-  clearTimeout(saveTimer)
-  saveTimer = setTimeout(() => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        index: currentIndex.value,
-        volume: volume.value,
-        loopMode: loopMode.value,
-        time: currentTime.value,
-      }),
-    )
-  }, 300)
-}
-
-// ---------- 播放控制 ----------
-
-function load(index, autoplay = false) {
-  if (!playlist.length) return
-  currentIndex.value = ((index % playlist.length) + playlist.length) % playlist.length
-  const audio = audioEl.value
-  audio.src = playlist[currentIndex.value].url
-  audio.load()
-  currentTime.value = 0
-  duration.value = 0
-  if (autoplay) {
-    play()
-  } else {
-    persist()
-  }
-}
-
-async function play() {
-  if (!playlist.length) return
+let lastWrite = 0
+function save() {
+  lastWrite = Date.now()
   try {
-    await audioEl.value.play()
-    playing.value = true
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      index: index.value, time: time.value, volume: volume.value, muted: muted.value, loopMode: mode.value,
+    }))
   } catch {
-    // 浏览器拒绝自动播放等情况，保持暂停态
-    playing.value = false
+    // 浏览器禁用存储时仍可正常播放。
   }
 }
-
-function pause() {
-  audioEl.value?.pause()
-  playing.value = false
-  persist()
-}
-
-function toggle() {
-  if (playing.value) pause()
-  else {
-    if (!audioEl.value.src) load(currentIndex.value)
-    play()
-  }
-}
-
-function next(auto = false) {
-  if (loopMode.value === 'one' && auto) {
-    audioEl.value.currentTime = 0
-    play()
-    return
-  }
-  if (loopMode.value === 'none' && auto) {
-    pause()
-    audioEl.value.currentTime = 0
-    return
-  }
-  load(currentIndex.value + 1, auto || playing.value)
-}
-
-function prev() {
-  // 播放超过 3 秒时，上一首 = 回到本曲开头（常见播放器行为）
-  if (currentTime.value > 3) {
-    audioEl.value.currentTime = 0
-    return
-  }
-  load(currentIndex.value - 1, playing.value)
-}
-
-function playAt(index) {
-  load(index, true)
-  showList.value = false
-}
-
-function cycleLoopMode() {
-  loopMode.value = loopMode.value === 'all' ? 'one' : loopMode.value === 'one' ? 'none' : 'all'
-  persist()
-}
-
-// ---------- 进度条 ----------
-
-const progressBar = ref(null)
-
-function seek(event) {
-  if (!duration.value) return
-  const rect = progressBar.value.getBoundingClientRect()
-  const ratio = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1)
-  audioEl.value.currentTime = ratio * duration.value
-  currentTime.value = ratio * duration.value
-  persist()
-}
-
-function onVolumeInput(event) {
-  volume.value = Number(event.target.value)
-  if (audioEl.value) audioEl.value.volume = volume.value
-  persist()
-}
-
-// ---------- 生命周期 ----------
 
 onMounted(() => {
   if (!playlist.length) return
-
-  let saved = null
   try {
-    saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {}
+    if (Number.isInteger(saved.index) && playlist[saved.index]) index.value = saved.index
+    if (Number.isFinite(saved.time) && saved.time > 0) time.value = saved.time
+    if (Number.isFinite(saved.volume)) volume.value = Math.max(0, Math.min(1, saved.volume))
+    muted.value = saved.muted === true
+    if (Object.hasOwn(modes, saved.loopMode)) mode.value = saved.loopMode
   } catch {
-    saved = null
+    // 忽略损坏的旧记录。
   }
-  if (saved) {
-    volume.value = typeof saved.volume === 'number' ? saved.volume : 0.8
-    loopMode.value = ['all', 'one', 'none'].includes(saved.loopMode) ? saved.loopMode : 'all'
-    currentIndex.value =
-      Number.isInteger(saved.index) && saved.index >= 0 && saved.index < playlist.length
-        ? saved.index
-        : 0
-    currentTime.value = typeof saved.time === 'number' ? saved.time : 0
-  }
-
-  const audio = audioEl.value
-  audio.volume = volume.value
-  audio.src = playlist[currentIndex.value].url
-
-  audio.addEventListener('loadedmetadata', () => {
-    duration.value = audio.duration
-    // 恢复上次播放位置（仅恢复一次）
-    if (currentTime.value > 0 && currentTime.value < (audio.duration ?? 0) - 1) {
-      audio.currentTime = currentTime.value
-    }
-  })
-  audio.addEventListener('timeupdate', () => {
-    currentTime.value = audio.currentTime
-    persist()
-  })
-  audio.addEventListener('ended', () => next(true))
-  audio.addEventListener('error', () => {
-    playing.value = false
-  })
+  applySound()
+  window.addEventListener('pagehide', save)
 })
 
-onBeforeUnmount(() => clearTimeout(saveTimer))
+onBeforeUnmount(() => {
+  clearTimeout(hintTimer)
+  window.removeEventListener('pagehide', save)
+  audioEl.value?.pause()
+})
+
+// 只在请求播放时绑定音源。切换页面或关闭面板不销毁 audio。
+async function play() {
+  const audio = audioEl.value
+  error.value = ''
+  if (!audio.src || audio.error) audio.src = track.value.url
+  waiting.value = true
+  try {
+    await audio.play()
+  } catch (e) {
+    if (e.name !== 'AbortError') fail()
+  }
+}
+
+function fail() {
+  waiting.value = playing.value = false
+  error.value = '播放失败，请点击播放重试'
+}
+
+function toggle() {
+  if (audioEl.value.paused) return play()
+  audioEl.value.pause()
+}
+
+function onPause() {
+  playing.value = waiting.value = false
+  save()
+}
+
+function onReady() {
+  const audio = audioEl.value
+  if (!Number.isFinite(audio.duration)) return
+  length.value = audio.duration
+  if (time.value >= length.value) time.value = 0
+  if (time.value > 0) audio.currentTime = time.value
+}
+
+function updateTime() {
+  const audio = audioEl.value
+  if (!audio.readyState) return
+  time.value = audio.currentTime
+  if (Date.now() - lastWrite >= 5000) save()
+}
+
+function seek(seconds) {
+  time.value = Math.max(0, Math.min(duration.value, seconds))
+  if (audioEl.value.readyState) audioEl.value.currentTime = time.value
+}
+
+function select(next, autoplay) {
+  const audio = audioEl.value
+  const target = (next + playlist.length) % playlist.length
+  if (target !== index.value) {
+    audio.pause()
+    audio.removeAttribute('src')
+    audio.load()
+    index.value = target
+    length.value = 0
+    error.value = ''
+  }
+  seek(0)
+  save()
+  if (autoplay) play()
+}
+
+function changeTrack(step) {
+  if (singleTrack || (step < 0 && time.value > 3)) {
+    seek(singleTrack ? time.value + step * 10 : 0)
+    save()
+  } else {
+    select(index.value + step, !audioEl.value.paused)
+  }
+}
+
+function changeMode() {
+  mode.value = modes[mode.value].next
+  save()
+  modeHint.value = modes[mode.value].label
+  clearTimeout(hintTimer)
+  hintTimer = setTimeout(() => { modeHint.value = '' }, 1600)
+}
+
+function ended() {
+  select(index.value + (mode.value === 'all' ? 1 : 0), mode.value !== 'none')
+}
+
+function applySound() {
+  audioEl.value.volume = volume.value
+  audioEl.value.muted = muted.value || !volume.value
+}
+
+function setVolume(value) {
+  muted.value = false
+  volume.value = value
+  applySound()
+  save()
+}
+
+function toggleMute() {
+  if (!volume.value) return setVolume(0.8)
+  muted.value = !muted.value
+  applySound()
+  save()
+}
 </script>
 
 <template>
-  <div v-if="playlist.length" class="music-player" :class="{ playing }">
-    <audio ref="audioEl" preload="metadata" />
+  <div v-if="track" class="music-player" :class="{ playing }">
+    <audio ref="audioEl" preload="none" @loadedmetadata="onReady" @timeupdate="updateTime"
+      @playing="playing = true; waiting = false" @waiting="waiting = true"
+      @pause="onPause" @ended="ended" @error="fail" />
 
     <div id="music-panel" popover="auto" class="mp-card" role="dialog" aria-label="音乐播放器">
       <div class="mp-head">
-        <span class="mp-disc" :class="{ spinning: playing }" aria-hidden="true">
-          <img v-if="current?.cover" :src="current.cover" alt="" />
-          <svg v-else viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-            <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z" />
-          </svg>
-        </span>
-        <div class="mp-info">
-          <p class="mp-name">{{ current?.name }}</p>
-          <p class="mp-artist">{{ current?.artist }}</p>
+        <div class="album" aria-hidden="true">
+          <div class="vinyl"></div>
+          <div class="sleeve"><img v-if="track.cover" :src="track.cover" alt="" /></div>
         </div>
-        <button class="mp-icon-btn" type="button" aria-label="收起播放器" popovertarget="music-panel" popovertargetaction="hide">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-            <path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z" />
-          </svg>
+        <div class="info" aria-live="polite">
+          <strong :title="track.name">{{ track.name }}</strong>
+          <span :title="track.artist">{{ track.artist }}</span>
+        </div>
+        <button class="close" type="button" aria-label="收起播放器" popovertarget="music-panel" popovertargetaction="hide">
+          <SiteIcon name="close" :size="17" />
         </button>
       </div>
 
-      <div
-        ref="progressBar"
-        class="mp-progress"
-        role="slider"
-        tabindex="0"
-        @keydown.left.prevent="audioEl.currentTime = Math.max(0, currentTime - 5)"
-        @keydown.right.prevent="audioEl.currentTime = Math.min(duration, currentTime + 5)"
-        aria-label="播放进度"
-        :aria-valuenow="Math.round(progress)"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        @click="seek"
-      >
-        <div class="mp-progress-inner" :style="{ width: `${progress}%` }"></div>
-      </div>
-      <div class="mp-time">
-        <span>{{ formatTime(currentTime) }}</span>
-        <span>{{ formatTime(duration) }}</span>
+      <div class="timeline">
+        <input type="range" aria-label="播放进度" :aria-valuetext="clock(time) + ' / ' + clock(duration)"
+          :disabled="!duration" :max="duration || 1" step="0.1" :value="time" :style="{ '--fill': progress + '%' }"
+          @input="seek($event.target.valueAsNumber)" @change="save"
+          @keydown.left.prevent="seek(time - 5); save()" @keydown.right.prevent="seek(time + 5); save()" />
+        <div class="times">
+          <span>{{ clock(time) }}</span>
+          <span role="status">{{ error || (waiting ? '加载中…' : modeHint) }}</span>
+          <span>{{ duration ? clock(duration) : '--:--' }}</span>
+        </div>
       </div>
 
-      <div class="mp-controls">
-        <button class="mp-icon-btn" type="button" :title="LOOP_MODES[loopMode].label" @click="cycleLoopMode">
-          <span class="mp-loop-icon">{{ LOOP_MODES[loopMode].icon }}</span>
+      <div class="controls">
+        <button type="button" :title="modes[mode].label" :aria-label="modes[mode].label + '，切换播放模式'"
+          @click="changeMode">
+          <SiteIcon :name="mode === 'none' ? 'stopAfter' : 'repeat'" />
+          <span v-if="mode === 'one'" class="single">1</span>
         </button>
-        <button class="mp-icon-btn" type="button" aria-label="上一首" @click="prev">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-            <path d="M6 6h2v12H6V6zm3.5 6 8.5 6V6l-8.5 6z" />
-          </svg>
+        <button type="button" :aria-label="singleTrack ? '快退 10 秒' : '上一首'" @click="changeTrack(-1)">
+          <SiteIcon :name="singleTrack ? 'skipSeconds' : 'skipTrack'" :size="24" class="reverse" />
+          <span v-if="singleTrack" class="seconds" aria-hidden="true">10</span>
         </button>
-        <button class="mp-play-btn" type="button" :aria-label="playing ? '暂停' : '播放'" @click="toggle">
-          <svg v-if="!playing" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
-            <path d="M8 5v14l11-7z" />
-          </svg>
-          <svg v-else viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
-            <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
-          </svg>
-        </button>
-        <button class="mp-icon-btn" type="button" aria-label="下一首" @click="next()">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-            <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+        <button type="button" class="play" :aria-label="playing || waiting ? '暂停' : '播放'" @click="toggle">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
+            <path v-if="playing || waiting" d="M5 5q0-1 1-1h3q1 0 1 1v14q0 1-1 1H6q-1 0-1-1zm9 0q0-1 1-1h3q1 0 1 1v14q0 1-1 1h-3q-1 0-1-1z"/>
+            <path v-else d="M6.5 4.8q0-1.9 1.7-.9l12 7.1q1.6 1 0 2l-12 7.1q-1.7 1-1.7-.9z"/>
           </svg>
         </button>
-        <button
-          class="mp-icon-btn"
-          type="button"
-          :aria-label="showList ? '隐藏歌单' : '显示歌单'"
-          @click="showList = !showList"
-        >
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-            <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z" />
-          </svg>
+        <button type="button" :aria-label="singleTrack ? '快进 10 秒' : '下一首'" @click="changeTrack(1)">
+          <SiteIcon :name="singleTrack ? 'skipSeconds' : 'skipTrack'" :size="24" />
+          <span v-if="singleTrack" class="seconds" aria-hidden="true">10</span>
+        </button>
+        <button type="button" :aria-label="showList ? '隐藏歌单' : '显示歌单'" title="播放列表"
+          :aria-expanded="showList" aria-controls="music-list" @click="showList = !showList">
+          <SiteIcon name="queue" :size="21" />
         </button>
       </div>
 
-      <div class="mp-volume">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-          <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12z" />
-        </svg>
-        <input
-          type="range"
-          min="0"
-          max="1"
-          step="0.01"
-          :value="volume"
-          aria-label="音量"
-          @input="onVolumeInput"
-        />
+      <div class="volume">
+        <button type="button" :aria-label="sound ? '静音' : '取消静音'" @click="toggleMute">
+          <SiteIcon :name="sound ? 'volume' : 'muted'" :size="19" />
+        </button>
+        <input type="range" min="0" max="100" :value="Math.round(sound * 100)" :style="{ '--fill': sound * 100 + '%' }"
+          aria-label="音量" @input="setVolume($event.target.valueAsNumber / 100)" />
+        <span>{{ Math.round(sound * 100) }}%</span>
       </div>
 
-      <Transition name="mp-list">
-        <ul v-if="showList" class="mp-list">
-          <li
-            v-for="(song, index) in playlist"
-            :key="index"
-            :class="{ active: index === currentIndex }"
-            @click="playAt(index)"
-          >
-            <span class="mp-list-name">{{ song.name }}</span>
-            <span class="mp-list-artist">{{ song.artist }}</span>
+      <section v-show="showList" id="music-list" aria-label="播放列表">
+        <div class="list-heading"><strong>播放列表</strong><span>{{ playlist.length }} 首</span></div>
+        <ol>
+          <li v-for="(song, i) in playlist" :key="song.url">
+            <button type="button" :aria-current="i === index ? 'true' : undefined"
+              @click="i === index ? toggle() : select(i, true)">
+              <SiteIcon v-if="i === index" :name="playing ? 'equalizer' : 'music'" :size="16" />
+              <span v-else>{{ i + 1 }}</span>
+              <strong>{{ song.name }}</strong>
+              <span>{{ song.artist }}</span>
+              <span v-if="song.duration">{{ clock(song.duration) }}</span>
+            </button>
           </li>
-        </ul>
-      </Transition>
+        </ol>
+      </section>
     </div>
   </div>
 </template>
 
-<style scoped>
-/* ---------- 唱片 ---------- */
-
-.mp-disc {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 50%;
-
-  color: var(--vp-c-accent-text, #fff);
-  background: radial-gradient(circle, var(--vp-c-accent-hover) 0 28%, #222 30% 100%);
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  &.spinning {
-    animation: mp-rotate 6s linear infinite;
-  }
-}
-
-@keyframes mp-rotate {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* ---------- 展开态 ---------- */
-
+<style scoped lang="scss">
 .mp-card {
+  --pad: clamp(16px, 5vw, 22px);
   position: fixed;
-  inset: calc(var(--navbar-height) + 8px) max(var(--site-inset), calc((100% - var(--site-width)) / 2)) auto auto;
+  inset: calc(var(--navbar-height) + 10px) max(var(--site-inset), calc((100% - var(--site-width)) / 2)) auto auto;
+  width: min(358px, 100% - 2 * var(--site-inset));
+  max-height: calc(100dvh - var(--navbar-height) - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
   box-sizing: border-box;
-  width: min(19rem, 100% - 2 * var(--site-inset));
-  max-height: calc(100dvh - var(--navbar-height) - 20px);
   margin: 0;
-  padding: 1rem;
+  padding: var(--pad) var(--pad) 14px;
   border: 1px solid var(--vp-c-border);
-  border-radius: 16px;
-  font-size: 14px;
+  border-radius: 20px;
   color: var(--vp-c-text);
+  background: radial-gradient(ellipse 100% 180px at top left, color-mix(in srgb, var(--vp-c-accent) 13%, transparent), transparent),
+    var(--vp-c-bg-elv);
+  box-shadow: 0 14px 48px -10px rgb(14 34 77 / 24%), 0 3px 12px rgb(14 34 77 / 6%);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 
-  background: var(--vp-c-bg-elv);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  button {
+    display: grid;
+    place-items: center;
+    position: relative;
+    border: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    width: 38px;
+    height: 38px;
+    transition: background .15s, color .15s, transform .15s;
+    &:hover, &[aria-expanded='true'] {
+      color: var(--vp-c-accent);
+      background: var(--vp-c-accent-soft);
+    }
+    &:active { transform: scale(.94); }
+  }
+  :focus-visible { outline: 2px solid var(--vp-c-accent); outline-offset: 2px; }
 }
 
-.mp-head {
+.mp-head, .times, .controls, .volume, .list-heading {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  justify-content: space-between;
 }
 
-.mp-info {
+.album {
+  position: relative;
+  flex: none;
+  width: 112px;
+  height: 82px;
+}
+
+.sleeve, .vinyl {
+  position: absolute;
+  aspect-ratio: 1;
+  box-shadow: 0 4px 12px #16294530;
+}
+
+.sleeve {
+  height: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--scenery) 91% center / cover;
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.vinyl {
+  height: 94%;
+  top: 3%;
+  right: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #14182b 4%, var(--vp-c-accent-bg) 5% 30%, transparent 31%),
+    conic-gradient(#fff0, #fff3 15%, #fff0 30% 52%, #fff3 67%, #fff0 80%),
+    repeating-radial-gradient(#161c2c 0 1px, #2a3140 1.5px 2px);
+  .playing & { animation: spin 7s linear infinite; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.info {
   flex: 1;
   min-width: 0;
-
-  p {
-    overflow: hidden;
-    margin: 0;
-    white-space: nowrap;
+  margin: 0 20px;
+  strong, span {
+    display: block;
     text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
   }
+  strong { font-size: 22px; font-weight: 700; line-height: 1.4; }
+  span { margin-top: 6px; font-size: 13px; color: var(--vp-c-text-mute); }
 }
 
-.mp-name {
-  font-weight: 600;
-}
-
-.mp-artist {
+.mp-head .close {
+  align-self: flex-start;
+  width: 32px;
+  height: 32px;
+  margin: -9px -10px 0 0;
   color: var(--vp-c-text-subtle);
-  font-size: 0.75rem;
 }
 
-/* ---------- 进度条 ---------- */
+.timeline { margin-top: 14px; }
+.times, .volume { color: var(--vp-c-text-subtle); font-size: 12px; }
 
-.mp-progress {
-  height: 4px;
-  margin-top: 0.7rem;
-  border-radius: 2px;
-
-  background: var(--vp-c-border);
+input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  padding: 0;
   cursor: pointer;
+  appearance: none;
+  background: linear-gradient(to right, var(--vp-c-accent) var(--fill), var(--vp-c-border) var(--fill)) center / 100% 4px no-repeat;
+
+  @mixin thumb {
+    appearance: none;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--vp-c-bg-elv);
+    border-radius: 50%;
+    background: var(--vp-c-accent);
+    box-shadow: 0 1px 5px #17386942;
+  }
+  &::-webkit-slider-thumb { @include thumb; }
+  &::-moz-range-thumb { @include thumb; }
+  &:disabled { cursor: default; }
 }
 
-.mp-progress-inner {
-  height: 100%;
-  border-radius: 2px;
-  background: var(--vp-c-accent-bg);
-  transition: width 0.15s linear;
-}
-
-.mp-time {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 0.2rem;
-
-  color: var(--vp-c-text-subtle);
-  font-size: 0.7rem;
-}
-
-/* ---------- 控制按钮 ---------- */
-
-.mp-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 0.5rem;
-}
-
-.mp-icon-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  padding: 0.25rem;
-  border: none;
-  border-radius: 6px;
-
+.controls {
+  margin: 10px -6px;
   color: var(--vp-c-text-mute);
-  background: transparent;
-
-  cursor: pointer;
-
-  &:hover {
-    color: var(--vp-c-accent);
-    background: var(--vp-c-accent-soft);
+  .single { position: absolute; font-size: 10px; font-weight: 700; }
+  .seconds { position: absolute; margin-top: 3px; font-size: 9px; font-weight: 650; }
+  .reverse { transform: scaleX(-1); }
+  .play {
+    width: 52px;
+    height: 52px;
+    color: var(--vp-c-accent-text);
+    background: var(--vp-c-accent-bg);
+    box-shadow: 0 5px 14px color-mix(in srgb, var(--vp-c-accent-bg) 28%, transparent);
+    &:hover { color: var(--vp-c-accent-text); background: var(--vp-c-accent-hover); }
   }
 }
 
-.mp-loop-icon {
-  font-size: 0.85rem;
+.volume {
+  gap: 10px;
+  margin-left: -8px;
+  button { flex: none; width: 34px; height: 34px; }
+  input { flex: 1; min-width: 0; }
+  span { min-width: 36px; text-align: right; }
 }
 
-.mp-play-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  width: 2.4rem;
-  height: 2.4rem;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-
-  color: var(--vp-c-accent-text, #fff);
-  background: var(--vp-c-accent-bg);
-
-  cursor: pointer;
-
-  transition: background 0.2s ease;
-
-  &:hover {
-    background: var(--vp-c-accent-hover);
-  }
-}
-
-/* ---------- 音量 ---------- */
-
-.mp-volume {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.6rem;
-
-  color: var(--vp-c-text-subtle);
-
-  input[type='range'] {
-    flex: 1;
-    height: 4px;
-    border-radius: 2px;
-    accent-color: var(--vp-c-accent-bg);
-    cursor: pointer;
-  }
-}
-
-/* ---------- 歌单 ---------- */
-
-.mp-list {
-  overflow-y: auto;
-
-  max-height: 10rem;
-  margin: 0.6rem 0 0;
-  padding: 0;
-
-  list-style: none;
-
+#music-list {
   border-top: 1px solid var(--vp-c-border);
-
-  li {
-    display: flex;
-    gap: 0.5rem;
-    justify-content: space-between;
-
-    padding: 0.45rem 0.2rem;
-    border-bottom: 1px solid var(--vp-c-border);
-
-    cursor: pointer;
-
-    &:last-child {
-      border-bottom: none;
-    }
-
-    &.active,
-    &:hover {
-      .mp-list-name {
-        color: var(--vp-c-accent);
-      }
-    }
+  margin-top: 10px;
+  padding-top: 14px;
+  .list-heading span { color: var(--vp-c-text-subtle); font-size: 12px; }
+  ol { list-style: none; max-height: 165px; overflow: auto; margin: 10px -6px 0; padding: 0; }
+  button {
+    grid-template-columns: 20px auto minmax(0, 1fr) auto;
+    justify-items: start;
+    gap: 10px;
+    width: 100%;
+    height: 42px;
+    border-radius: 9px;
+    padding: 0 10px;
+    font-size: 13px;
+    text-align: left;
+    &[aria-current] { background: var(--vp-c-accent-soft); color: var(--vp-c-accent); }
+    strong { max-width: 100px; }
+    span { font-size: 12px; color: var(--vp-c-text-subtle); }
+    span, strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   }
 }
 
-.mp-list-name {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+@media (max-width: 360px) {
+  .album { width: 93px; height: 68px; }
+  .info { margin: 0 12px; }
+  .info strong { font-size: 19px; }
 }
-
-.mp-list-artist {
-  flex-shrink: 0;
-  color: var(--vp-c-text-subtle);
-  font-size: 0.72rem;
-}
-
-.mp-list-enter-active,
-.mp-list-leave-active {
-  transition:
-    opacity 0.15s ease,
-    transform 0.15s ease;
-}
-
-.mp-list-enter-from,
-.mp-list-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
-}
-
 </style>

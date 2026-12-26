@@ -1,4 +1,5 @@
 import { defineClientConfig } from 'vuepress/client'
+import { defineAsyncComponent } from 'vue'
 import MyProjects from './components/MyProjects.vue'
 import Showcase from './components/Showcase.vue'
 import ArticleLayout from './components/ArticleLayout.vue'
@@ -28,6 +29,7 @@ import HttpTool from './components/tools/HttpTool.vue'
 export default defineClientConfig({
   layouts: { Showcase, ArticleLayout },
   enhance({ app }) {
+    app.component('PhotoWall', defineAsyncComponent(() => import('./components/PhotoWall.vue')))
     app.component('Updates', Updates)
     app.component('DevLinks', DevLinks)
     app.component('MusicButton', MusicButton)

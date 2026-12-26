@@ -2,6 +2,22 @@
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 20 } })
 
 const paths = {
+  photo: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 17l5-5 5 5 3-3 5 5M17 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+  upload: 'M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
+  download: 'M12 3v13m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
+  lock: 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM12 14v3',
+  trash: 'M3 6h18M9 6V3h6v3M5 6l1.2 15h11.6L19 6M10 10v7m4-7v7',
+  edit: 'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',
+  chevron: 'm9 5 7 7-7 7',
+  music: 'M9 18V5l12-2v13M9 18a3 2.6 0 1 1-6 0 3 2.6 0 0 1 6 0Zm12-2a3 2.6 0 1 1-6 0 3 2.6 0 0 1 6 0Z',
+  volume: 'M3 9h4l5-4v14l-5-4H3zM15.5 9a4.2 4.2 0 0 1 0 6M18.5 5.8a8.5 8.5 0 0 1 0 12.4',
+  muted: 'M3 9h4l5-4v14l-5-4H3zM16 9.5l5 5m0-5-5 5',
+  repeat: 'M3 11V9a3 3 0 0 1 3-3h14m-3.5-3.5L20 6l-3.5 3.5M21 13v2a3 3 0 0 1-3 3H4m3.5 3.5L4 18l3.5-3.5',
+  stopAfter: 'M5 5v14l11-7zM20 5v14',
+  skipSeconds: 'M12 4.5a8.7 8.7 0 1 0 6.85 3.35M9 4.5h5L11 1.5M14 4.5l-3 3',
+  skipTrack: 'M5 5v14l10-7zM19 5v14',
+  queue: 'M3 5h12M3 11h9M3 17h6M19 17V8l3 1m-3 8a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0Z',
+  equalizer: 'M4 9v6m4-9v12m4-15v18m4-14v10m4-8v6',
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   external: 'M5.5 18.5 18 6M6.5 6H18v11.5',
   back: 'M20 12H4m7-7-7 7 7 7',
