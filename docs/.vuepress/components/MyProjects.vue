@@ -9,6 +9,7 @@
  * - link:  项目主页 / 演示地址，整卡点击跳转（必填）
  * - repo:  GitHub 仓库地址，显示卡片右下角的按钮（可选）
  * - tags:  标签数组（可选）
+ * - icon:  项目图标地址，放 docs/.vuepress/public/projects/ 下（可选，默认取名称首字）
  */
 const projects = [
   {
@@ -17,6 +18,15 @@ const projects = [
     link: 'https://mise.xpww.cn/',
     repo: 'https://github.com/XP-WW/mise-desk',
     tags: ['开发工具', '桌面应用', '跨平台'],
+    icon: '/projects/misedesk.svg',
+  },
+  {
+    name: '谁是卧底',
+    desc: '面对面的局域网聚会游戏：4–12 人，一台电脑启动，手机连同一 Wi-Fi 扫码加入。私密发词、轮流描述、面对面投票、自动判胜，无需联网注册。',
+    link: 'https://spy.xpww.cn/',
+    repo: 'https://github.com/XP-WW/spy',
+    tags: ['聚会游戏', '局域网', 'Web'],
+    icon: '/projects/spy.png',
   },
 ]
 
@@ -33,7 +43,10 @@ const domain = (url) => url.replace(/^https?:\/\//, '').replace(/\/$/, '')
       target="_blank"
       rel="noopener noreferrer"
     >
-      <div class="project-icon" aria-hidden="true">{{ p.name[0] }}</div>
+      <div class="project-icon" :class="{ 'project-icon-solid': !p.icon }" aria-hidden="true">
+        <img v-if="p.icon" class="project-icon-img" :src="p.icon" :alt="`${p.name} 图标`" loading="lazy" />
+        <template v-else>{{ p.name[0] }}</template>
+      </div>
 
       <div class="project-body">
         <div class="project-title-row">
@@ -112,10 +125,21 @@ html[data-theme='dark'] .project-card:hover {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   font-size: 1.7rem;
   font-weight: 700;
   color: #fff;
+}
+
+/* 无图标时的首字回退底色 */
+.project-icon-solid {
   background: linear-gradient(135deg, #6366f1, #22d3ee);
+}
+
+.project-icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .project-body {
