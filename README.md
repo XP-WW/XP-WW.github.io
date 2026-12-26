@@ -44,6 +44,11 @@ docs/
 
 ## 照片墙
 
+- **站内发布** · 打开[站长入口](https://blog.xpww.cn/photos.html?admin=1)，点击「站长登录」。普通访客打开照片墙时看不到管理入口，知道入口地址也需要验证。
+- 首次使用时以 XP-WW 身份[创建细粒度令牌](https://github.com/settings/personal-access-tokens/new?name=Blog+photos&target_name=XP-WW&contents=write&expires_in=30)，选择 **Only select repositories**，只勾选 **XP-WW.github.io**，设置 **Contents → Read and write**，保留 GitHub 自动添加的 Metadata 读取权限。令牌能写入整个仓库，请用密码管理器保管，切勿写入代码、网址或聊天信息。
+- 令牌仅用于浏览器直连 GitHub API。验证账号 ID 和仓库权限后即可选择照片、预览、修改标题并确认公开发布。站内导航可复用验证，退出、整页刷新或关闭标签页后需重新输入。若令牌泄露，请在 [GitHub 设置](https://github.com/settings/personal-access-tokens) 中撤销。
+- 站内发布每次选择一张不超过 25 MB 的 JPG、PNG 或 WebP，自动去除原片元数据，缩放至最长边不超过 2400 像素，透明区域填白，以 JPG 提交到 `main` 分支的 `photos/标题.jpg`。同名文件不会被覆盖。等待 GitHub Actions 部署完成后刷新页面即可查看。
+- 上传时可填写一句话描述，最多 100 字。照片和描述一次提交。登录后点开已发布的照片，可添加、修改描述，清空后保存即可移除。照片墙最多显示两行描述，点击大图查看全文。
 - 照片墙只展示站长发布的照片。通过 [GitHub 上传入口](https://github.com/XP-WW/XP-WW.github.io/upload/main/photos) 或在仓库根目录的 [photos/](photos/) 中添加 JPG、PNG 或 WebP 并提交到 main 分支。文件名会显示为标题。
 - VuePress 构建时使用 sharp 生成最长边 800 像素的缩略图和 2400 像素的大图，保留图片方向并去除元数据。公开仓库仍会保留原件，上传前请检查隐私信息。本地开发时增删图片后需重启预览。
 - 空相册展示日夜插画。发布照片后改为画廊，点击照片查看大图，支持方向键、左右滑动和底部缩略图切换。

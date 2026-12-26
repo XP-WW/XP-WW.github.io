@@ -2,6 +2,7 @@
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 20 } })
 
 const paths = {
+  upload: 'M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
   camera: 'M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   chevron: 'm9 5 7 7-7 7',
   music: 'M9 18V5l12-2v13M9 18a3 2.6 0 1 1-6 0 3 2.6 0 0 1 6 0Zm12-2a3 2.6 0 1 1-6 0 3 2.6 0 0 1 6 0Z',

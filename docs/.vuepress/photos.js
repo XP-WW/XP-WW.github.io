@@ -1,11 +1,13 @@
-import { mkdir, readdir } from 'node:fs/promises'
+import { mkdir, readdir, readFile } from 'node:fs/promises'
 import { extname, join, parse } from 'node:path'
 import sharp from 'sharp'
+import { normalizeCaption } from './photoCaption.js'
 
 // 仅处理相册目录的常规图片。导入临时文件让 Vite 管理内容指纹与缓存。
 export async function preparePhotos(app) {
   const source = app.dir.source('../photos')
   const entries = await readdir(source, { withFileTypes: true })
+  const notes = new Set(entries.filter(file => file.isFile() && file.name.endsWith('.txt')).map(file => file.name))
   const names = entries.filter(file => file.isFile() && /^\.(jpe?g|png|webp)$/i.test(extname(file.name)))
     .map(file => file.name).sort((a, b) => b.localeCompare(a, 'zh-CN', { numeric: true }))
   const dest = app.dir.temp('album')
@@ -24,7 +26,15 @@ export async function preparePhotos(app) {
       const { width: thumbWidth } = await resize(800, 78, 'thumb')
       imports.push(`import full${i} from './album/full${i}.webp?no-inline'`,
         `import thumb${i} from './album/thumb${i}.webp?no-inline'`)
-      const meta = { id: name, title: parse(name).name, width, height, thumbWidth }
+      let description = ''
+      if (notes.has(name + '.txt')) {
+        try {
+          description = normalizeCaption(await readFile(join(source, name + '.txt'), 'utf8'))
+        } catch (error) {
+          console.warn(`[照片墙] 无法读取 ${name} 的描述，${error.message}`)
+        }
+      }
+      const meta = { id: name, title: parse(name).name, description, width, height, thumbWidth }
       photos.push(`{ ...${JSON.stringify(meta)}, src: full${i}, thumb: thumb${i} }`)
     } catch (error) {
       console.warn(`[照片墙] 已跳过 ${name}，${error.message}`)

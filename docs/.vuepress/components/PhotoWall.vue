@@ -2,12 +2,20 @@
 import { computed, nextTick, ref } from 'vue'
 import photos from '@temp/photos.js'
 import SiteIcon from './SiteIcon.vue'
+import PhotoPublisher from './PhotoPublisher.vue'
 
 const viewer = ref(null)
+const publisher = ref(null)
 const strip = ref(null)
 const index = ref(-1)
 const current = computed(() => photos[index.value])
 const multiple = photos.length > 1
+
+function editCaption() {
+  const item = current.value
+  viewer.value.close()
+  publisher.value.edit(item)
+}
 
 async function view(i) {
   index.value = (i + photos.length) % photos.length
@@ -27,6 +35,7 @@ function swipe(event) {
 </script>
 
 <template>
+  <PhotoPublisher ref="publisher" />
   <div class="wall">
     <header v-if="!photos.length" class="cover">
       <div class="intro">
@@ -44,13 +53,17 @@ function swipe(event) {
 
       <div class="gallery">
         <button v-for="(photo, i) in photos" :key="photo.id" type="button" class="frame"
-          :style="{ '--ratio': photo.width / photo.height }" :aria-label="'查看大图，' + photo.title" @click="view(i)">
+          :style="{ '--ratio': photo.width / photo.height }" :aria-label="'查看大图，' + photo.title"
+          :aria-describedby="photo.description ? 'note-' + i : undefined" @click="view(i)">
           <img :src="photo.thumb" :width="photo.width" :height="photo.height" :alt="photo.title"
             :srcset="photo.width > photo.thumbWidth ? photo.thumb + ' ' + photo.thumbWidth + 'w, ' + photo.src + ' ' + photo.width + 'w' : undefined"
             :sizes="!multiple || photo.width / photo.height >= 2 ? '90vw' : '(max-width: 720px) 92vw, 40vw'"
             :loading="i < 3 ? 'eager' : 'lazy'" decoding="async" />
-          <span class="caption">
-            <strong>{{ photo.title }}</strong>
+          <span class="caption" :class="{ described: photo.description }">
+            <span class="copy">
+              <strong>{{ photo.title }}</strong>
+              <span v-if="photo.description" :id="'note-' + i">{{ photo.description }}</span>
+            </span>
             <SiteIcon name="zoom" :size="19" />
           </span>
         </button>
@@ -74,7 +87,13 @@ function swipe(event) {
             </template>
           </div>
           <div class="details">
-            <strong aria-live="polite">{{ current.title }}</strong>
+            <div aria-live="polite" aria-atomic="true">
+              <strong>{{ current.title }}</strong>
+              <p v-if="current.description" :key="current.id">{{ current.description }}</p>
+            </div>
+            <button v-if="publisher?.ready" type="button" class="edit" @click="editCaption">
+              {{ current.description ? '编辑描述' : '添加描述' }}
+            </button>
             <div v-if="multiple" ref="strip" class="strip">
               <button v-for="(photo, i) in photos" :key="photo.id" type="button"
                 :aria-label="'跳转到' + photo.title" :aria-current="index === i ? 'true' : undefined" @click="view(i)">
@@ -181,10 +200,22 @@ function swipe(event) {
   padding: 46px 18px 16px;
   background: linear-gradient(transparent, rgb(7 14 28 / 75%));
   color: white;
-  strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+  .copy { display: grid; min-width: 0; gap: 4px; text-align: left; }
+  strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  &.described { background: linear-gradient(transparent, rgb(5 12 26 / 56%) 50%, rgb(5 12 26 / 84%)); }
+  .copy span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    color: #f1f5fc;
+    font-size: .9em;
+    line-height: 1.5;
+  }
 }
 @media (hover: hover) {
-  .caption { opacity: 0; transition: opacity .22s ease; }
+  .caption:not(.described) { opacity: 0; transition: opacity .22s ease; }
   .frame:hover .caption, .frame:focus-visible .caption { opacity: 1; }
 }
 
@@ -227,6 +258,18 @@ function swipe(event) {
     text-align: center;
     padding: 18px 0 max(20px, env(safe-area-inset-bottom));
     strong { display: block; padding: 0 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    p {
+      margin: 6px auto 0;
+      width: min(90%, 46rem);
+      font-size: .93rem;
+      color: #d4dce9;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+      max-height: 22dvh;
+      overflow: auto;
+    }
+    .edit { color: #adcbff; font-size: .88rem; padding: 8px 14px; }
+    .edit:hover { text-decoration: underline; }
   }
 }
 
