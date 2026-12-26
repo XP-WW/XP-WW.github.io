@@ -1,6 +1,13 @@
 // 首页、动态页和订阅源共用这份清单，博客文章在构建时另行汇入。
 export default [
   {
+    date: '2026-12-27T03:14:47+08:00',
+    type: '项目发布',
+    title: '心动游乐场 v1.0.0 发布',
+    summary: 'Heartcade 收录了 12 款双人同屏小游戏。两个人用一台电脑就能画画猜词、合作接星星，离线也能玩。',
+    link: 'https://github.com/XP-WW/heartcade-releases/releases/tag/v1.0.0',
+  },
+  {
     date: '2026-12-26T14:13:37+08:00',
     type: '项目发布',
     title: '谁是卧底 v1.0 上线',
