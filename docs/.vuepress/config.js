@@ -1,6 +1,9 @@
 import { viteBundler } from '@vuepress/bundler-vite'
 import { defineUserConfig } from 'vuepress'
 import { hopeTheme } from 'vuepress-theme-hope'
+import { hostname, isArticle, prepareUpdates, writeFeed, feedPreview } from './feed.js'
+import { docs as resources } from './data/links.js'
+import milestones from './data/updates.js'
 
 export default defineUserConfig({
   base: '/',
@@ -8,8 +11,21 @@ export default defineUserConfig({
   title: '程序员苏禾',
   description: '程序员苏禾的个人博客，记录全栈开发实践与技术成长。',
 
+  onPrepared: prepareUpdates,
+  onPageUpdated: prepareUpdates,
+  onGenerated: writeFeed,
+
+  extendsPage(page) {
+    if (page.filePathRelative?.startsWith('tools/')) {
+      page.frontmatter.layout = 'Showcase'
+    } else if (isArticle(page) && !page.frontmatter.layout) {
+      page.frontmatter.layout = 'ArticleLayout'
+    }
+  },
+
   head: [
     ['link', { rel: 'icon', href: '/logo.png', type: 'image/png' }],
+    ['link', { rel: 'alternate', type: 'application/rss+xml', title: '程序员苏禾', href: '/rss.xml' }],
   ],
 
   // vite 8 (rolldown) 下 SSR 构建会错误外部化部分 VuePress 生态包，
@@ -17,6 +33,7 @@ export default defineUserConfig({
   // 这里显式要求把这些包打进 SSR bundle。
   bundler: viteBundler({
     viteOptions: {
+      plugins: [feedPreview],
       ssr: {
         noExternal: [
           '@vuepress/theme-helper',
@@ -28,7 +45,7 @@ export default defineUserConfig({
   }),
 
   theme: hopeTheme({
-    hostname: 'https://blog.xpww.cn',
+    hostname,
 
     author: { name: '苏禾', url: 'https://github.com/XP-WW' },
     favicon: '/logo.png',
@@ -37,10 +54,17 @@ export default defineUserConfig({
     docsBranch: 'main',
     docsDir: 'docs',
 
+    navbarLayout: {
+      start: ['Brand'],
+      center: ['Links'],
+      end: ['Search', 'MusicButton', 'Outlook', 'Repo'],
+    },
     navbar: [
       { text: '首页', link: '/' },
+      { text: '动态', link: '/updates.html' },
       { text: '项目', link: '/projects.html' },
-      { text: '工具箱', link: '/tools.html' },
+      { text: '工具箱', link: '/tools.html', activeMatch: '^/tools[./]' },
+      { text: '开发导航', link: '/links.html' },
       { text: '关于我', link: '/intro.html' },
     ],
 
@@ -65,7 +89,12 @@ export default defineUserConfig({
     editLink: false,
 
     displayFooter: true,
-    footer: 'MIT Licensed | Copyright © 2026 苏禾',
+    footer: `<span>© 2026 苏禾</span>
+      <nav aria-label="页脚">
+        <a href="/rss.xml" target="_blank" rel="noopener">RSS 订阅</a>
+        <a href="https://github.com/XP-WW/XP-WW.github.io/issues" target="_blank" rel="noopener noreferrer">留言反馈</a>
+        <a href="https://github.com/XP-WW/XP-WW.github.io#许可" target="_blank" rel="noopener noreferrer">内容与代码许可</a>
+      </nav>`,
     copyright: false,
 
     // 预设主题色点显示在右上角「外观」弹层里。
@@ -77,13 +106,22 @@ export default defineUserConfig({
       // 开启博客页面：/article/ /star/ /category/ /tag/ /timeline/
       blog: {
         // 默认规则（有实际文件且非主页）之外，允许用 frontmatter `article: false` 排除普通页面
-        filter: (page) =>
-          Boolean(page.filePathRelative) &&
-          !page.frontmatter.home &&
-          page.frontmatter.article !== false,
+        filter: isArticle,
       },
       // 本地全文搜索
-      slimsearch: true,
+      slimsearch: {
+        indexContent: true,
+        customFields: [
+          { getter: (page) => page.frontmatter.description },
+          // Markdown 正文不包含 Vue 组件渲染的文本，单独索引文档和发布记录。
+          {
+            getter: ({ path }) => {
+              if (path === '/links.html') return resources.map(({ name, desc }) => `${name} · ${desc}`)
+              if (path === '/updates.html') return milestones.map(({ title, summary }) => `${title} · ${summary}`)
+            },
+          },
+        ],
+      },
       // 如需评论，可在此配置 waline / giscus 等，例如：
       // comment: { provider: 'Giscus', repo: 'XP-WW/blog-comments', repoId: '...', category: '...', categoryId: '...' },
     },

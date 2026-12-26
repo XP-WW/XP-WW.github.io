@@ -115,14 +115,14 @@ const strength = computed(() => {
       <label class="tool-check"><input v-model="noAmbiguous" type="checkbox" /> 排除易混淆字符（lIO01）</label>
       <button class="tool-btn" @click="genPassword">生成密码</button>
     </div>
-    <p v-if="error" class="tool-error">{{ error }}</p>
+    <p v-if="error" class="tool-error" role="alert">{{ error }}</p>
     <template v-if="password">
-      <code class="tool-code" style="font-size: 1rem; padding: 0.5rem 0.7rem" @click="copy(password)">{{ password }}</code>
+      <button type="button" class="tool-code" style="font-size: 1rem; padding: 0.5rem 0.7rem" @click="copy(password)">{{ password }}</button>
       <div class="tool-strength">
         <div class="bar"><i :style="{ width: strength.width + '%', background: strength.color }"></i></div>
         <span class="tool-tip" :style="{ color: strength.color }">{{ strength.label }} · {{ strength.entropy }} bit</span>
       </div>
     </template>
-    <div v-if="copied" class="tool-copied">已复制到剪贴板</div>
+    <div v-if="copied" class="tool-copied" role="status">已复制到剪贴板</div>
   </div>
 </template>

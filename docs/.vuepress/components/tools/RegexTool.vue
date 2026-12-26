@@ -83,37 +83,40 @@ function loadSample() {
     </div>
 
     <div class="tool-row">
-      <span class="tool-field-inline" style="font-family: ui-monospace, monospace">/</span>
-      <input
-        v-model="pattern"
-        class="tool-input tool-input-mono tool-flex-1"
-        placeholder="正则表达式，如 \b\w+@\w+\.\w+\b"
-        spellcheck="false"
-      />
-      <span class="tool-field-inline" style="font-family: ui-monospace, monospace">/</span>
+      <div class="tool-pattern">
+        /
+        <input
+          v-model="pattern"
+          class="tool-input tool-input-mono"
+          aria-label="正则表达式"
+          placeholder="正则表达式，如 \b\w+@\w+\.\w+\b"
+          spellcheck="false"
+        />
+        /
+      </div>
       <label v-for="(on, flag) in flags" :key="flag" class="tool-check">
         <input v-model="flags[flag]" type="checkbox" /> {{ flag }}
       </label>
     </div>
-    <p v-if="error" class="tool-error">{{ error }}</p>
+    <p v-if="error" class="tool-error" role="alert">{{ error }}</p>
 
     <div class="tool-panes">
       <div class="tool-pane">
         <span class="tool-pane-label">测试文本（{{ testText.length }} 字符）</span>
-        <textarea v-model="testText" class="tool-textarea" rows="8" spellcheck="false" placeholder="输入要测试的文本"></textarea>
+        <textarea v-model="testText" aria-label="测试文本" class="tool-textarea" rows="8" spellcheck="false" placeholder="输入要测试的文本"></textarea>
       </div>
       <div class="tool-pane">
         <span class="tool-pane-label">
           匹配结果
           <template v-if="matches.length">共 {{ matches.length }} 处</template>
         </span>
-        <div v-if="segments.length" class="tool-highlight" style="flex: 1">
+        <div v-if="segments.length" class="tool-highlight">
           <template v-for="(seg, i) in segments" :key="i">
             <span v-if="!seg.hit">{{ seg.text }}</span>
             <span v-else class="tool-hit">{{ seg.text }}</span>
           </template>
         </div>
-        <p v-else class="tool-tip" style="padding: 2rem 0; text-align: center">高亮结果会显示在这里</p>
+        <p v-else class="tool-empty">高亮结果会显示在这里</p>
       </div>
     </div>
 
@@ -136,10 +139,10 @@ function loadSample() {
 
     <h4 class="tool-subtitle">替换测试</h4>
     <div class="tool-row">
-      <input v-model="replaceWith" class="tool-input tool-flex-1" placeholder="替换为（支持 $1 $& 等占位符）" spellcheck="false" />
-      <button v-if="replaced" class="tool-btn-ghost" style="padding: 0.15rem 0.5rem; font-size: 0.75rem" @click="copy(replaced)">复制结果</button>
+      <input v-model="replaceWith" aria-label="替换文本" class="tool-input tool-flex-1" placeholder="替换为（支持 $1 $& 等占位符）" spellcheck="false" />
+      <button v-if="replaced" class="tool-btn-ghost tool-btn-small" @click="copy(replaced)">复制结果</button>
     </div>
     <pre v-if="replaced" class="tool-output">{{ replaced }}</pre>
-    <div v-if="copied" class="tool-copied">已复制到剪贴板</div>
+    <div v-if="copied" class="tool-copied" role="status">已复制到剪贴板</div>
   </div>
 </template>

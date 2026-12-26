@@ -1,0 +1,18 @@
+// 与 Hope 的文章、搜索弹窗和外观设置共享配色。
+$vp-c-bg: (light: #f7f9fc, dark: #10151f);
+$vp-c-bg-elv: (light: #fff, dark: #19212f);
+$vp-c-bg-soft: (light: #f3f6fa, dark: #121a26);
+$vp-c-text: (light: #17243b, dark: #eef3fc);
+$vp-c-text-mute: (light: #47566e, dark: #c0cadb);
+$vp-c-text-subtle: (light: #63718a, dark: #a0afc6);
+$vp-c-border: (light: #e3e9f2, dark: #2c384d);
+$vp-c-divider: $vp-c-border;
+$vp-c-accent: (light: #285fe0, dark: #8cb2ff);
+$vp-c-accent-bg: (light: #2e65e8, dark: #3064dc);
+$vp-c-accent-hover: (light: #2053cc, dark: #295bce);
+$vp-c-accent-text: #fff;
+$vp-c-accent-soft: (light: #eaf1ff, dark: #253b63);
+$vp-font: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+$vp-font-heading: $vp-font;
+$navbar-height: 4.5rem;
+$navbar-mobile-height: 3.75rem;

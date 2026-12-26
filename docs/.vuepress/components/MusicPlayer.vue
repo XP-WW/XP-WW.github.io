@@ -1,5 +1,5 @@
 <script setup>
-// 迷你音乐播放器（全站左下角，跟随主题色）
+// 迷你音乐播放器（导航栏弹层，跟随主题色）
 //
 // - 切页面不中断：注册为 rootComponents，挂在 Vue 应用根部
 // - 状态持久化：歌单序号 / 音量 / 循环模式 / 播放进度存 localStorage
@@ -12,7 +12,6 @@ import playlist from '../music/playlist.js'
 const STORAGE_KEY = 'VUEPRESS_MUSIC_PLAYER'
 
 const audioEl = ref(null)
-const collapsed = ref(true)
 const currentIndex = ref(0)
 const playing = ref(false)
 const currentTime = ref(0)
@@ -198,35 +197,10 @@ onBeforeUnmount(() => clearTimeout(saveTimer))
 </script>
 
 <template>
-  <div v-if="playlist.length" class="music-player" :class="{ collapsed }">
+  <div v-if="playlist.length" class="music-player" :class="{ playing }">
     <audio ref="audioEl" preload="metadata" />
 
-    <!-- 收起态：一条小药丸 -->
-    <button
-      v-if="collapsed"
-      class="mp-pill"
-      type="button"
-      aria-label="展开音乐播放器"
-      @click="collapsed = false"
-    >
-      <span class="mp-disc" :class="{ spinning: playing }" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-          <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z" />
-        </svg>
-      </span>
-      <span class="mp-pill-title">{{ current?.name }}</span>
-      <span class="mp-pill-play" @click.stop="toggle">
-        <svg v-if="!playing" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-          <path d="M8 5v14l11-7z" />
-        </svg>
-        <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-          <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
-        </svg>
-      </span>
-    </button>
-
-    <!-- 展开态 -->
-    <div v-else class="mp-card" role="dialog" aria-label="音乐播放器">
+    <div id="music-panel" popover="auto" class="mp-card" role="dialog" aria-label="音乐播放器">
       <div class="mp-head">
         <span class="mp-disc" :class="{ spinning: playing }" aria-hidden="true">
           <img v-if="current?.cover" :src="current.cover" alt="" />
@@ -238,7 +212,7 @@ onBeforeUnmount(() => clearTimeout(saveTimer))
           <p class="mp-name">{{ current?.name }}</p>
           <p class="mp-artist">{{ current?.artist }}</p>
         </div>
-        <button class="mp-icon-btn" type="button" aria-label="收起播放器" @click="collapsed = true">
+        <button class="mp-icon-btn" type="button" aria-label="收起播放器" popovertarget="music-panel" popovertargetaction="hide">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
             <path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z" />
           </svg>
@@ -249,6 +223,9 @@ onBeforeUnmount(() => clearTimeout(saveTimer))
         ref="progressBar"
         class="mp-progress"
         role="slider"
+        tabindex="0"
+        @keydown.left.prevent="audioEl.currentTime = Math.max(0, currentTime - 5)"
+        @keydown.right.prevent="audioEl.currentTime = Math.min(duration, currentTime + 5)"
         aria-label="播放进度"
         :aria-valuenow="Math.round(progress)"
         aria-valuemin="0"
@@ -329,54 +306,6 @@ onBeforeUnmount(() => clearTimeout(saveTimer))
 </template>
 
 <style scoped>
-.music-player {
-  position: fixed;
-  bottom: 1.5rem;
-  left: 1.5rem;
-  z-index: 1001;
-
-  font-size: 14px;
-  color: var(--vp-c-text);
-}
-
-/* ---------- 收起态 ---------- */
-
-.mp-pill {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-
-  max-width: 12rem;
-  height: 2.25rem;
-  padding: 0 0.6rem;
-  border: none;
-  border-radius: 999px;
-
-  color: var(--vp-c-accent-text, #fff);
-  background: var(--vp-c-accent-bg);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
-
-  cursor: pointer;
-
-  transition: transform 0.2s ease;
-
-  &:hover {
-    transform: scale(1.04);
-  }
-}
-
-.mp-pill-title {
-  overflow: hidden;
-  font-size: 0.8rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.mp-pill-play {
-  display: flex;
-  flex-shrink: 0;
-}
-
 /* ---------- 唱片 ---------- */
 
 .mp-disc {
@@ -386,8 +315,8 @@ onBeforeUnmount(() => clearTimeout(saveTimer))
   justify-content: center;
   overflow: hidden;
 
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 2.4rem;
+  height: 2.4rem;
   border-radius: 50%;
 
   color: var(--vp-c-accent-text, #fff);
@@ -413,10 +342,17 @@ onBeforeUnmount(() => clearTimeout(saveTimer))
 /* ---------- 展开态 ---------- */
 
 .mp-card {
-  width: 16rem;
-  padding: 0.8rem 0.9rem;
+  position: fixed;
+  inset: calc(var(--navbar-height) + 8px) max(var(--site-inset), calc((100% - var(--site-width)) / 2)) auto auto;
+  box-sizing: border-box;
+  width: min(19rem, 100% - 2 * var(--site-inset));
+  max-height: calc(100dvh - var(--navbar-height) - 20px);
+  margin: 0;
+  padding: 1rem;
   border: 1px solid var(--vp-c-border);
-  border-radius: 10px;
+  border-radius: 16px;
+  font-size: 14px;
+  color: var(--vp-c-text);
 
   background: var(--vp-c-bg-elv);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
@@ -426,11 +362,6 @@ onBeforeUnmount(() => clearTimeout(saveTimer))
   display: flex;
   align-items: center;
   gap: 0.6rem;
-}
-
-.mp-disc {
-  width: 2.4rem;
-  height: 2.4rem;
 }
 
 .mp-info {
@@ -617,12 +548,4 @@ onBeforeUnmount(() => clearTimeout(saveTimer))
   transform: translateY(-4px);
 }
 
-/* ---------- 窄屏 ---------- */
-
-@media (max-width: 719px) {
-  .music-player {
-    bottom: 1rem;
-    left: 1rem;
-  }
-}
 </style>

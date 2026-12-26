@@ -1,9 +1,8 @@
 ---
 home: true
+layout: Showcase
 title: 首页
-heroText: 程序员苏禾
-tagline: 你目光里充满忧郁，就像经历一片废墟 难以逃避
-heroFullScreen: true
-bgImage: /hero-bg.jpg
-bgImageDark: /hero-bg.jpg
+description: 你好，我是苏禾。来自成都的全栈程序员，在这里分享个人项目、实用工具和开发心得。
 ---
+
+<BlogHome />

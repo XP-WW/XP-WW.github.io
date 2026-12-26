@@ -1,11 +1,8 @@
 ---
 title: 工具箱
-description: 程序员常用在线工具：JSON 格式化、Token 解析、Base64、哈希、正则测试等，全部在浏览器本地运行，不上传任何数据。
+description: 常用开发工具，支持 JSON 格式化、API 调试、Token 解析、Base64、哈希计算与正则测试等。
+layout: Showcase
 article: false
 ---
-
-# 🧰 工具箱
-
-程序员日常开发小工具，点开即用。**所有计算都在浏览器本地完成，数据不会上传到任何服务器**，可放心粘贴代码、Token 等敏感内容。
 
 <ToolBox />

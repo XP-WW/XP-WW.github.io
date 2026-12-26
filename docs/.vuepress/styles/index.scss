@@ -1,80 +1,339 @@
-// 首页全屏 Hero 背景图的可读性优化
+@use 'sass:list';
+@use '@sass-palette/helper';
+@use './config';
+@use './tools';
 
-@import './tools.scss';
-
-.vp-hero-info-wrapper.hero-fullscreen {
-  // 背景图上覆盖一层轻量暗色遮罩
-  .vp-hero-mask::after {
-    background: rgba(0, 0, 0, 0.22);
+// Hope 的单色预设在深色模式下仍使用浅色页面的文字颜色。
+@for $i from 2 through list.length(config.$theme-color) {
+  $preset: list.nth(config.$theme-color, $i);
+  $tone: helper.get-color($preset);
+  html:root.theme-#{$i} {
+    --vp-c-accent: color-mix(in srgb, #{$tone} 60%, #071329);
+    --vp-c-accent-bg: color-mix(in srgb, #{$tone} 68%, #071329);
+    --vp-c-accent-hover: color-mix(in srgb, #{$tone} 58%, #071329);
   }
-
-  // 主标题：白色 + 阴影（覆盖默认的绿色渐变文字）
-  .vp-hero-title {
-    background: none;
-    -webkit-text-fill-color: #fff;
-    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
-    margin: 0.2rem 0 0.3rem;
-    line-height: 1.25;
-  }
-
-  // 标语：白色 + 阴影
-  #main-description {
-    color: rgba(255, 255, 255, 0.95);
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
-    margin: 0.4rem 0 0;
+  html[data-theme='dark'].theme-#{$i} {
+    --vp-c-accent: color-mix(in srgb, #{helper.get-dark-color($preset)} 60%, white);
   }
 }
 
-// 打字机效果：禁用 Hero 文字的掉落进场动画（DropTransition 用的是内联样式，
-// 必须用 !important 覆盖），打字过程由 HeroTypewriter 组件驱动
-.vp-hero-title,
-#main-description {
-  opacity: 1 !important;
-  transform: none !important;
-  transition: none !important;
-}
+:root {
+  --site-width: 1536px;
+  --site-inset: clamp(24px, 5vw, 72px);
+  --panel-shadow: 0 3px 10px rgb(40 69 115 / 4%);
+  --card-gap: 20px;
+  --column-gap: clamp(22px, 2vw, 32px);
+  --scenery: url('/lakeside.webp');
 
-// 打字光标
-.vp-hero-title.is-typing::after,
-#main-description.is-typing::after {
-  content: '';
-  display: inline-block;
-  width: 3px;
-  height: 0.85em;
-  margin-left: 5px;
-  background: #fff;
-  animation: hero-caret-blink 0.75s step-end infinite;
-}
-
-#main-description.is-typing::after {
-  height: 1em;
-  vertical-align: -0.12em;
-}
-
-@keyframes hero-caret-blink {
-  0%,
-  100% {
-    opacity: 1;
+  &[data-theme='dark'] {
+    --scenery: url('/lakeside-night.webp');
   }
 
-  50% {
-    opacity: 0;
+  @media (max-width: 719px) {
+    --site-inset: 16px;
+    --card-gap: 14px;
   }
 }
 
-// 首页没有任何滚动内容时：去掉滚动提示箭头，
-// 并隐藏页脚、去掉页面底部 32px 内边距，
-// 避免整页高度超过一屏产生无意义的滚动条
-.vp-hero-info-wrapper .vp-hero-slide-down-button {
-  display: none !important;
-}
+// 顶栏与正文使用同一条对齐线。
+.vp-navbar {
+  padding-inline: max(var(--site-inset), calc((100% - var(--site-width)) / 2));
+  border-bottom: 1px solid var(--vp-c-border);
+  box-shadow: none;
+  background: var(--vp-c-bg-elv-soft);
 
-body:has(.vp-hero-info-wrapper.hero-fullscreen) {
-  .vp-footer-wrapper {
-    display: none;
+  .vp-brand {
+    display: flex;
+    align-items: center;
   }
 
-  .vp-page {
-    padding-bottom: 0;
+  .vp-site-name.hide-in-pad {
+    display: inline !important;
+    width: auto;
+    font-size: 1.24rem;
+    font-weight: 700;
+    letter-spacing: 0.015em;
+  }
+
+  .vp-nav-logo {
+    width: 38px;
+    height: 38px;
+    margin-right: 11px;
+    border-radius: 50%;
+  }
+
+  .vp-nav-links {
+    gap: clamp(1rem, 2.1vw, 2.5rem);
+    font-size: 1rem;
+  }
+
+  .vp-nav-item {
+    margin: 0;
+  }
+
+  .vp-nav-item > .auto-link {
+    display: block;
+    padding: 0 2px;
+    color: var(--vp-c-text-mute);
+    font-weight: 550;
+    line-height: var(--navbar-height);
+
+    &:hover, &.route-link-active {
+      color: var(--vp-c-accent);
+    }
+
+    &::before {
+      height: 3px;
+      background: var(--vp-c-accent);
+      border-radius: 3px;
+    }
+  }
+
+  .vp-navbar-end {
+    gap: 7px;
+    > * { margin: 0 !important; }
+  }
+
+  .vp-appearance-button, .vp-action-link {
+    display: grid;
+    place-items: center;
+    color: var(--vp-c-text);
+
+    &:hover { color: var(--vp-c-accent); }
+  }
+
+  .vp-appearance-dropdown {
+    border-radius: 12px;
+    background: var(--vp-c-bg-elv);
+    box-shadow: 0 10px 32px rgb(13 38 78 / 12%);
+  }
+
+  .vp-search-button {
+    color: var(--vp-c-text-subtle);
+    background: var(--vp-c-bg-soft);
+    border: 1px solid var(--vp-c-border);
+    padding: 7px 10px;
+    border-radius: 10px;
+    transition: border-color .2s;
+    &:hover { border-color: var(--vp-c-accent); }
+  }
+
+  .vp-search-placeholder {
+    margin: 0 2rem 0 6px;
+    font-size: .88rem;
+  }
+
+  .vp-search-key {
+    padding: 3px 4px;
+    border-radius: 4px;
+    color: var(--vp-c-text-subtle);
+    background: var(--vp-c-bg-elv);
+    box-shadow: none;
+    font-family: inherit;
+    letter-spacing: normal;
+  }
+
+  @media (max-width: 1100px) {
+    .vp-nav-links { gap: 14px; font-size: .94rem; }
+    .vp-search-placeholder { margin-right: 8px; }
+    .vp-search-key-hints { display: none; }
+    .vp-navbar-end { gap: 2px; }
+  }
+
+  @media (max-width: 959px) {
+    .vp-search-button {
+      padding: 6px;
+      border: 0;
+      color: var(--vp-c-text);
+      background: transparent;
+    }
+    .vp-navbar-end { gap: 1px; }
+    .vp-nav-logo { width: 33px; height: 33px; margin-right: 8px; }
+    .vp-site-name.hide-in-pad { font-size: 1.08rem; }
+    .vp-navbar-center { flex: 0; }
+  }
+
+  @media (min-width: 720px) and (max-width: 800px) {
+    .vp-nav-links { gap: 9px; font-size: .9rem; }
+  }
+
+  @media (max-width: 359px) {
+    .vp-action { display: none; }
+  }
+}
+
+.showcase {
+  width: min(var(--site-width), 100% - 2 * var(--site-inset));
+  margin: 0 auto;
+  padding: calc(var(--navbar-height) + 32px) 0 60px;
+  flex: 1;
+
+  &, *, *::before, *::after { box-sizing: border-box; }
+  h1, h2, h3 { margin: 0; padding: 0; border: none; font-weight: 700; }
+  h2 { font-size: 1.45rem; }
+  h3 { font-size: 1.2rem; }
+  :where(button, input, select, textarea) { font-family: inherit; }
+  a { text-decoration: none; }
+  svg { flex: none; }
+
+  .page-heading {
+    margin: 10px 0 30px;
+
+    h1 { font-size: clamp(1.9rem, 3vw, 2.25rem); }
+    p {
+      margin: 10px 0 0;
+      color: var(--vp-c-text-mute);
+      line-height: 1.8;
+    }
+    .text-link { margin-bottom: 20px; }
+  }
+
+  .section-head, .section-title, .text-link, .site-button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-head {
+    justify-content: space-between;
+    margin: 36px 0 18px;
+  }
+
+  .section-title svg { color: var(--vp-c-accent); }
+
+  .text-link {
+    display: inline-flex;
+    width: fit-content;
+    gap: 6px;
+    font-size: .9rem;
+    color: var(--vp-c-text-subtle);
+    transition: color .2s;
+    &:hover { color: var(--vp-c-accent); }
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .site-button {
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 21px;
+    border: 1px solid var(--vp-c-border);
+    border-radius: 11px;
+    color: var(--vp-c-text);
+    background: var(--vp-c-bg-elv);
+    box-shadow: 0 2px 4px rgb(36 69 110 / 5%);
+    font-size: .95rem;
+    font-weight: 600;
+    transition: transform .2s, box-shadow .2s;
+
+    &.primary {
+      background: var(--vp-c-accent-bg);
+      border-color: transparent;
+      color: var(--vp-c-accent-text);
+    }
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 13px rgb(23 57 117 / 14%);
+    }
+  }
+
+  .panel {
+    border-radius: 16px;
+    border: 1px solid var(--vp-c-border);
+    background: var(--vp-c-bg-elv);
+    box-shadow: var(--panel-shadow);
+  }
+
+  @media (max-width: 719px) {
+    padding: calc(var(--navbar-height) + 18px) 0 50px;
+    .section-head { margin: 26px 0 14px; }
+    .section-title { font-size: 1.22rem; gap: 8px; }
+    .page-heading { margin: 4px 0 22px; }
+    .page-heading p { font-size: .9rem; }
+    .site-button { min-height: 42px; padding: 0 15px; font-size: .9rem; gap: 7px; }
+    .actions { gap: 10px; }
+    .text-link { font-size: .85rem; }
+  }
+}
+
+.theme-container .vp-footer-wrapper {
+  color: var(--vp-c-text-subtle);
+  padding: 24px 0;
+  .vp-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: auto;
+    width: min(var(--site-width), 100% - 2 * var(--site-inset));
+    font-size: .86rem;
+    nav { display: flex; gap: 20px; }
+    a { color: inherit; }
+    a:hover { color: var(--vp-c-accent); }
+    @media (max-width: 540px) {
+      flex-direction: column-reverse;
+      font-size: .8rem;
+      nav { gap: 14px; }
+    }
+  }
+}
+
+// 联想词占用表单第二行，让首条搜索结果始终可见。
+.vp-search-modal {
+  background: var(--vp-c-bg-elv);
+  --vp-c-white: #fff;
+  .vp-search-box {
+    align-items: flex-start;
+    form { flex-wrap: wrap; min-width: 0; }
+    label { top: 12px; }
+    .vp-search-clear-button { top: 14px; }
+    .vp-search-close-button { height: 48px; }
+  }
+
+  .vp-search-input {
+    box-sizing: border-box;
+    height: 48px;
+    line-height: 1.5;
+    font-size: 1rem;
+    border-width: 1px;
+    outline: none;
+  }
+
+  .vp-search-suggestions {
+    position: static;
+    flex-basis: 100%;
+    display: flex;
+    gap: 8px;
+    overflow: auto;
+    background: transparent;
+    box-shadow: none;
+    margin-top: 10px;
+    font-size: .875rem;
+  }
+
+  .vp-search-suggestion {
+    flex: none;
+    padding: 6px 12px;
+    border: none;
+    border-radius: 8px;
+    background: var(--vp-c-bg-soft);
+    &.active, &:hover { background: var(--vp-c-accent-soft); }
+  }
+
+  .vp-search-auto-complete { margin-right: 0; padding: 3px; box-shadow: none; }
+  .vp-search-hints { border-top: 1px solid var(--vp-c-divider); box-shadow: none; font-size: .85rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase *, .music-player * {
+    animation: none !important;
+    transition: none !important;
   }
 }

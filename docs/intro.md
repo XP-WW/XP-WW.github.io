@@ -1,25 +1,15 @@
 ---
 title: 关于我
+description: 苏禾，2003 年出生，成都全栈开发者。我的技术栈、个人项目与博客。
+layout: Showcase
 article: false
+tagline: 你目光里充满忧郁，就像经历一片废墟 难以逃避
 ---
 
-# 你好，我是苏禾
+<AboutMe>
 
-2003 年出生的在职全栈程序员。白天写业务，晚上写博客——记录技术上的踩坑与心得，也记录一个程序员成长路上的思考。
+你好，我是苏禾，2003 年出生，在成都做全栈开发。白天写业务，晚上把踩过的坑和解决办法记在这里。
 
-## 技术栈
+业余时间，我做了 [MiseDesk](https://mise.xpww.cn/)，用来管理不同项目的开发环境。和朋友聚会时，可以用我做的[《谁是卧底》](https://spy.xpww.cn/)扫码领词，面对面玩一局。
 
-- **前端**：Vue / React / TypeScript / Vite
-- **后端**：Node.js / Java / Go
-- **数据库**：MySQL / PostgreSQL / Redis / MongoDB
-- **运维**：Docker / Nginx / CI/CD
-
-## 关于这个博客
-
-用 [VuePress 2](https://vuepress.vuejs.press/) + [vuepress-theme-hope](https://theme-hope.vuejs.press/) 搭建，纯静态、无数据库，通过 GitHub Actions 自动部署到 GitHub Pages。
-
-写作原则：**写清楚、写明白、写对别人有用的东西**。
-
-## 联系我
-
-- GitHub：[XP-WW](https://github.com/XP-WW)
+</AboutMe>

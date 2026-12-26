@@ -1,8 +1,15 @@
-<script setup>
-// 程序员工具箱索引页：分类卡片导航，点击跳转对应工具页面
-// 所有工具均为纯前端实现，在浏览器本地运行，不经过任何服务器
+<script>
+// 禁用本地存储时，收藏仍可在本次站内导航中使用。
+let temporaryFavorites = null
+</script>
 
-import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref } from 'vue'
+<script setup>
+import { computed, defineComponent, h, nextTick, onMounted, ref } from 'vue'
+import { RouteLink } from 'vuepress/client'
+import BrowseFilters from './BrowseFilters.vue'
+import SiteIcon from './SiteIcon.vue'
+
+const props = defineProps({ featured: Boolean })
 
 // ---------- 图标（统一线性风格：24 视口 / 描边 / 圆角端点） ----------
 
@@ -30,6 +37,7 @@ const svg = (nodes) =>
 const P = (d) => ({ t: 'path', a: { d } })
 const L = (x1, y1, x2, y2) => ({ t: 'line', a: { x1, y1, x2, y2 } })
 const C = (cx, cy, r) => ({ t: 'circle', a: { cx, cy, r } })
+const StarIcon = svg([P('m12 2 3.1 6.3 7 1-5.1 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5.1-5 7-1Z')])
 
 const icons = {
   json: svg([
@@ -71,325 +79,265 @@ const icons = {
   http: svg([P('M22 2 11 13'), P('M22 2 15 22l-4-9-9-4Z')]),
 }
 
-// ---------- 工具注册表（分类，path 为独立工具页） ----------
 
-const categories = [
-  {
-    name: '开发调试',
-    tools: [
-      { key: 'http', name: 'API 请求调试', desc: '类 Postman 接口测试：方法 / 请求头 / 参数 / Body', path: '/tools/http.html' },
-      { key: 'json', name: 'JSON 格式化', desc: '美化、压缩、校验、按键排序', path: '/tools/json.html' },
-      { key: 'jwt', name: 'Token 解析', desc: '解析 JWT，支持 HS 系列签名校验', path: '/tools/jwt.html' },
-      { key: 'regex', name: '正则测试', desc: '匹配高亮、捕获组、替换测试', path: '/tools/regex.html' },
-    ],
-  },
-  {
-    name: '编码解码',
-    tools: [
-      { key: 'base64', name: 'Base64', desc: '文本 / 图片 / 文件，URL 安全格式', path: '/tools/base64.html' },
-      { key: 'url', name: 'URL 编解码', desc: '多种编码模式、查询参数解析', path: '/tools/url.html' },
-      { key: 'unicode', name: 'Unicode 转义', desc: '中文 ⇄ \\uXXXX，字符码点明细', path: '/tools/unicode.html' },
-    ],
-  },
-  {
-    name: '计算生成',
-    tools: [
-      { key: 'hash', name: '哈希计算', desc: 'MD5 / SHA-1 / 256 / 384 / 512', path: '/tools/hash.html' },
-      { key: 'time', name: '时间戳转换', desc: '秒/毫秒自动识别，双向互转', path: '/tools/time.html' },
-      { key: 'base', name: '进制转换', desc: '二/八/十/十六进制，支持大数', path: '/tools/base.html' },
-      { key: 'uuid', name: 'UUID / 密码', desc: 'UUID 批量生成、高强度随机密码', path: '/tools/uuid.html' },
-    ],
-  },
-  {
-    name: '设计文本',
-    tools: [
-      { key: 'color', name: '颜色转换', desc: 'HEX / RGB / HSL 互转 + 色阶', path: '/tools/color.html' },
-      { key: 'case', name: '命名风格', desc: '驼峰 / 下划线 / 短横线 / 常量互转', path: '/tools/case.html' },
-    ],
-  },
+const tools = [
+  { key: 'json', name: 'JSON 格式化', desc: '美化、压缩与校验', category: '开发调试', color: '#2671ee', aliases: '按键排序' },
+  { key: 'time', name: '时间戳转换', desc: '时间戳与日期互转', category: '计算生成', color: '#8d54d6', aliases: 'unix 秒 毫秒' },
+  { key: 'base64', name: 'Base64 编解码', desc: '文本、图片与文件转换', category: '编码解码', color: '#059c81', aliases: 'URL 安全格式' },
+  { key: 'color', name: '颜色转换', desc: 'HEX、RGB、HSL 互转', category: '设计文本', color: '#ed8137', aliases: '色阶 取色' },
+  { key: 'http', name: 'API 请求调试', desc: '发送请求与查看响应', category: '开发调试', color: '#1396cb', aliases: '接口测试 Postman GET POST 参数 请求头 Body' },
+  { key: 'jwt', name: 'Token 解析', desc: 'JWT 解析与签名校验', category: '开发调试', color: '#e39310', aliases: 'HS256 HS384 HS512' },
+  { key: 'regex', name: '正则测试', desc: '高亮匹配与替换测试', category: '开发调试', color: '#9c64d6', aliases: '正则表达式 捕获组' },
+  { key: 'url', name: 'URL 编解码', desc: '网址编码与参数解析', category: '编码解码', color: '#167fb7', aliases: '查询参数 URI' },
+  { key: 'unicode', name: 'Unicode 转义', desc: '中文转义与码点查询', category: '编码解码', color: '#3269ef', aliases: 'UTF-8 字符' },
+  { key: 'hash', name: '哈希计算', desc: 'MD5 与 SHA 系列摘要', category: '计算生成', color: '#c35582', aliases: 'SHA-1 SHA-256 SHA-384 SHA-512' },
+  { key: 'base', name: '进制转换', desc: '二、八、十、十六进制', category: '计算生成', color: '#098a89', aliases: '大数 BigInt' },
+  { key: 'uuid', name: 'UUID / 密码', desc: '批量生成与强度评估', category: '计算生成', color: '#4b69c7', aliases: '随机密码' },
+  { key: 'case', name: '命名风格', desc: '驼峰、下划线等互转', category: '设计文本', color: '#ba6c36', aliases: '短横线 常量 帕斯卡 大小写' },
 ]
 
-const allTools = categories.flatMap((c) => c.tools)
-
-// ---------- 搜索过滤 ----------
-
+const categories = ['全部', '已收藏', ...new Set(tools.map((tool) => tool.category))]
+const current = ref('全部')
 const keyword = ref('')
-const filteredCategories = computed(() => {
-  const kw = keyword.value.trim().toLowerCase()
-  if (!kw) return categories
-  const match = (t) => t.name.toLowerCase().includes(kw) || t.desc.toLowerCase().includes(kw)
-  return categories
-    .map((c) => ({ ...c, tools: c.tools.filter(match) }))
-    .filter((c) => c.tools.length > 0)
-})
-const empty = computed(() => filteredCategories.value.length === 0)
+const grid = ref(null)
+const resetButton = ref(null)
+const storageKey = 'VUEPRESS_TOOL_FAVORITES'
+const favorites = ref([])
+const temporary = ref(false)
+const emptyFavorites = computed(() => current.value === '已收藏' && !favorites.value.length)
 
-// Esc 清空搜索
-function onKeydown(e) {
-  if (e.key === 'Escape' && document.activeElement?.closest('.toolbox-search')) {
-    keyword.value = ''
+onMounted(() => {
+  try {
+    temporary.value = temporaryFavorites !== null
+    const saved = temporaryFavorites ?? JSON.parse(localStorage.getItem(storageKey) || '[]')
+    if (Array.isArray(saved)) {
+      favorites.value = [...new Set(saved)].filter((key) => tools.some((tool) => tool.key === key))
+    }
+  } catch {
+    // 初次访问、存储不可用或内容损坏时使用默认推荐。
   }
+})
+
+async function toggleFavorite(key, index, event) {
+  const button = event.currentTarget
+  const before = favorites.value
+  favorites.value = before.includes(key) ? before.filter((item) => item !== key) : [key, ...before]
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(favorites.value))
+    temporaryFavorites = null
+  } catch {
+    temporaryFavorites = favorites.value
+  }
+  temporary.value = temporaryFavorites !== null
+
+  // 取消收藏后卡片可能从当前列表消失，让键盘焦点停在相邻星标。
+  if (button !== document.activeElement) return
+  await nextTick()
+  if (!grid.value) return
+  if (button.isConnected) return button.focus({ preventScroll: true })
+  const stars = grid.value.querySelectorAll('.favorite')
+  const target = stars[index] ?? stars[index - 1] ?? resetButton.value
+  target?.focus()
 }
-onMounted(() => document.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
+
+const results = computed(() => {
+  const saved = favorites.value.map((key) => tools.find((tool) => tool.key === key))
+  if (props.featured) {
+    const recommended = tools.filter((tool) => !favorites.value.includes(tool.key))
+    return [...saved, ...recommended].slice(0, 4)
+  }
+  const terms = keyword.value.toLowerCase().trim().split(/\s+/)
+  const source = current.value === '已收藏' ? saved : tools
+  return source.filter(({ key, name, category, desc, aliases }) => {
+    if (current.value !== '全部' && current.value !== '已收藏' && category !== current.value) return false
+    const text = [key, name, category, desc, aliases].join(' ').toLowerCase()
+    return terms.every((term) => text.includes(term))
+  })
+})
 </script>
 
 <template>
-  <div class="toolbox">
-    <div class="toolbox-bar">
-      <div class="toolbox-search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" width="16" height="16" aria-hidden="true">
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.3-4.3" />
-        </svg>
-        <input
-          v-model="keyword"
-          type="search"
-          placeholder="搜索工具，如：json、时间戳、base64…"
-          aria-label="搜索工具"
-        />
-        <kbd v-if="keyword" class="toolbox-kbd" @click="keyword = ''">清除</kbd>
+  <div class="toolbox" :class="{ featured }">
+    <template v-if="!featured">
+      <header class="page-heading">
+        <h1>工具箱</h1>
+        <p>除 API 调试会请求你指定的地址外，其余工具均在浏览器本地处理数据。</p>
+      </header>
+      <BrowseFilters
+        v-model:category="current" v-model:query="keyword"
+        :categories="categories" label="工具" :count="results.length"
+      />
+    </template>
+
+    <div ref="grid" class="tool-grid">
+      <div v-for="(tool, index) in results" :key="tool.key" class="tool-card panel">
+        <RouteLink :to="'/tools/' + tool.key + '.html'" class="tool-link">
+          <span class="tile" :style="{ '--tile-color': tool.color }">
+            <component :is="icons[tool.key]" />
+          </span>
+          <span>
+            <strong>{{ tool.name }}</strong>
+            <span class="desc">{{ tool.desc }}</span>
+          </span>
+        </RouteLink>
+        <button type="button" class="favorite"
+          :aria-pressed="favorites.includes(tool.key)"
+          :aria-label="(favorites.includes(tool.key) ? '取消收藏' : '收藏') + tool.name"
+          :title="favorites.includes(tool.key) ? '取消收藏' : '收藏到常用工具'"
+          @click="toggleFavorite(tool.key, index, $event)"
+        ><StarIcon /></button>
       </div>
-      <span class="toolbox-count">{{ allTools.length }} 个工具 · 全部本地运行</span>
     </div>
 
-    <section v-for="cat in filteredCategories" :key="cat.name" class="toolbox-section">
-      <h2 class="toolbox-cat-title">
-        {{ cat.name }}
-        <span class="toolbox-cat-line"></span>
-      </h2>
-      <div class="toolbox-grid">
-        <a v-for="tool in cat.tools" :key="tool.key" class="toolbox-card" :href="tool.path">
-          <span class="toolbox-card-main">
-            <span class="toolbox-icon-tile">
-              <component :is="icons[tool.key]" />
-            </span>
-            <span class="toolbox-card-text">
-              <span class="toolbox-name">{{ tool.name }}</span>
-              <span class="toolbox-desc">{{ tool.desc }}</span>
-            </span>
-          </span>
-          <svg class="toolbox-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true">
-            <path d="M5 12h14" />
-            <path d="m12 5 7 7-7 7" />
-          </svg>
-        </a>
-      </div>
-    </section>
-
-    <p v-if="empty" class="toolbox-empty">没有找到「{{ keyword }}」相关的工具</p>
+    <div v-if="!results.length" class="empty panel">
+      <template v-if="emptyFavorites">
+        <StarIcon />
+        <p>点亮工具右上角的星标，首页会优先展示最近收藏的 4 个工具。</p>
+      </template>
+      <template v-else>
+        <SiteIcon name="search" :size="30" />
+        <p>当前分类中没有匹配的工具</p>
+      </template>
+      <button ref="resetButton" type="button" class="site-button" @click="current = '全部'; keyword = ''">显示全部工具</button>
+    </div>
+    <p v-if="temporary" role="status" class="storage-notice">浏览器无法保存收藏，本次更改仅在刷新前有效。</p>
   </div>
 </template>
 
-<style scoped>
-.toolbox-bar {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-
-  margin-bottom: 1.8rem;
-  padding: 0.35rem;
-
-  border: 1px solid var(--vp-c-border);
-  border-radius: 10px;
-  background: var(--vp-c-bg-elv);
+<style scoped lang="scss">
+.toolbox {
+  container: toolbox / inline-size;
+  &.featured { container-name: featured; }
 }
 
-.toolbox-search {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 0.5rem;
-
-  padding: 0.35rem 0.7rem;
-
+.storage-notice {
   color: var(--vp-c-text-subtle);
-
-  input {
-    flex: 1;
-    border: none;
-    outline: none;
-
-    color: var(--vp-c-text);
-    background: transparent;
-
-    font-size: 0.9rem;
-
-    &::placeholder {
-      color: var(--vp-c-text-subtle);
-    }
-    &::-webkit-search-cancel-button {
-      display: none;
-    }
-  }
+  font-size: .86rem;
+  margin: 24px 0 12px;
 }
 
-.toolbox-kbd {
-  flex-shrink: 0;
-  padding: 0.1rem 0.45rem;
-  border: 1px solid var(--vp-c-border);
-  border-radius: 5px;
-
-  color: var(--vp-c-text-mute);
-  background: var(--vp-c-bg-soft);
-
-  font-size: 0.72rem;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.toolbox-count {
-  flex-shrink: 0;
-  padding-right: 0.6rem;
-
-  color: var(--vp-c-text-subtle);
-  font-size: 0.78rem;
-  white-space: nowrap;
-}
-
-.toolbox-section {
-  margin-bottom: 1.8rem;
-}
-
-.toolbox-cat-title {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-
-  margin: 0 0 0.9rem;
-
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--vp-c-text-mute);
-}
-
-.toolbox-cat-line {
-  flex: 1;
-  height: 1px;
-  background: var(--vp-c-border);
-}
-
-.toolbox-grid {
+.tool-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 0.9rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--card-gap);
 }
 
-.toolbox-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--vp-c-border);
-  border-radius: 10px;
-
-  background: var(--vp-c-bg-elv);
-
-  text-align: left;
-  text-decoration: none;
-
-  transition:
-    transform 0.18s ease,
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+.tool-card {
+  position: relative;
+  transition: transform .18s, box-shadow .18s, border-color .18s;
 
   &:hover {
-    transform: translateY(-2px);
-    border-color: var(--vp-c-accent);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
-
-    .toolbox-arrow {
-      opacity: 1;
-      transform: translateX(0);
-      color: var(--vp-c-accent);
-    }
+    transform: translateY(-3px);
+    box-shadow: 0 7px 16px rgb(33 63 104 / 7%);
+    border-color: color-mix(in srgb, var(--vp-c-accent) 50%, var(--vp-c-border));
   }
 }
 
-.toolbox-card-main {
+.tool-link {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.toolbox-icon-tile {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 8px;
-
-  color: var(--vp-c-accent);
-  background: var(--vp-c-accent-soft);
-}
-
-.toolbox-card-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.toolbox-name {
-  font-weight: 600;
-  font-size: 0.92rem;
+  height: 100%;
+  gap: 13px;
+  padding: 21px 16px;
+  border-radius: inherit;
   color: var(--vp-c-text);
+  overflow-wrap: anywhere;
+
+  strong {
+    display: block;
+    padding-right: 26px;
+    font-size: 1.02rem;
+    font-weight: 650;
+  }
 }
 
-.toolbox-desc {
-  overflow: hidden;
-
-  font-size: 0.78rem;
+.favorite {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
   color: var(--vp-c-text-subtle);
-  line-height: 1.4;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  background: transparent;
+  cursor: pointer;
+
+  svg { width: 18px; height: 18px; }
+  &:hover { background: var(--vp-c-bg-soft); }
+  &[aria-pressed='true'] {
+    color: #d98b07;
+    svg { fill: #ffc44d; }
+  }
 }
 
-.toolbox-arrow {
+.tile {
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
-
-  color: var(--vp-c-text-subtle);
-
-  opacity: 0;
-  transform: translateX(-4px);
-
-  transition:
-    opacity 0.18s ease,
-    transform 0.18s ease;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  color: var(--tile-color);
+  background: color-mix(in srgb, var(--tile-color) 11%, var(--vp-c-bg-elv));
+  [data-theme='dark'] & { color: color-mix(in srgb, var(--tile-color) 68%, white); }
 }
 
-.toolbox-empty {
-  padding: 3rem 0;
-
+.desc {
+  display: block;
+  margin-top: 5px;
+  font-size: .83rem;
+  line-height: 1.5;
   color: var(--vp-c-text-subtle);
-  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  padding: 50px 12px;
+  color: var(--vp-c-text-subtle);
   text-align: center;
+  line-height: 1.7;
+  button { cursor: pointer; }
 }
 
-@media (max-width: 719px) {
-  .toolbox-bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.4rem;
+@container toolbox (min-width: 1360px) {
+  .tool-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 
-    padding: 0.6rem;
-  }
+@container toolbox (max-width: 1080px) {
+  .tool-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
-  .toolbox-count {
-    padding: 0 0.3rem;
-  }
+@container toolbox (max-width: 800px) {
+  .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
-  .toolbox-grid {
-    grid-template-columns: 1fr;
-    gap: 0.7rem;
-  }
+@container featured (min-width: 720px) and (max-width: 1080px) {
+  .tool-link { flex-direction: column; align-items: flex-start; padding: 16px 14px; }
+  .tool-link strong { padding-right: 0; }
+  .tile { width: 40px; height: 40px; }
+}
+
+@container (width < 720px) {
+  .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (max-width: 560px) {
+  .storage-notice { margin-top: 17px; }
+  .tool-grid { gap: 12px; }
+  .tool-link { flex-direction: column; align-items: flex-start; padding: 16px 12px; gap: 12px; }
+  .tile { width: 40px; height: 40px; }
+  .tool-link strong { padding-right: 0; font-size: .94rem; }
+  .desc { font-size: .75rem; }
+  .favorite { width: 44px; height: 44px; }
+}
+
+@container (max-width: 275px) {
+  .tool-grid { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

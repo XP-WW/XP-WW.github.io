@@ -16,6 +16,7 @@ const MODES = {
 
 function runEncode() {
   error.value = ''
+  output.value = ''
   try {
     output.value = MODES[mode.value].encode(input.value)
   } catch (e) {
@@ -25,6 +26,7 @@ function runEncode() {
 
 function runDecode() {
   error.value = ''
+  output.value = ''
   try {
     output.value = MODES[mode.value].decode(input.value.trim())
   } catch {
@@ -57,34 +59,36 @@ function swap() {
 <template>
   <div class="tool-root">
     <div class="tool-row">
-      <select v-model="mode" class="tool-select">
+      <select v-model="mode" class="tool-select" aria-label="编码方式">
         <option value="component">{{ MODES.component.label }}</option>
         <option value="uri">{{ MODES.uri.label }}</option>
       </select>
-      <button class="tool-btn" @click="runEncode">编码 →</button>
-      <button class="tool-btn" @click="runDecode">← 解码</button>
-      <button class="tool-btn-ghost" @click="swap">结果移到输入</button>
-      <button class="tool-btn-ghost" @click="input = ''; output = ''; error = ''">清空</button>
+      <div class="tool-actions">
+        <button class="tool-btn" @click="runEncode">编码 →</button>
+        <button class="tool-btn" @click="runDecode">← 解码</button>
+        <button class="tool-btn-ghost" :disabled="!output" @click="swap">结果移到输入</button>
+        <button class="tool-btn-ghost" @click="input = ''; output = ''; error = ''">清空</button>
+      </div>
     </div>
 
     <div class="tool-panes">
       <div class="tool-pane">
         <span class="tool-pane-label">输入</span>
-        <textarea v-model="input" class="tool-textarea tool-input-mono" rows="8" spellcheck="false" placeholder="输入文本或已编码内容，如：https://blog.xpww.cn/?q=苏禾&lang=zh"></textarea>
+        <textarea v-model="input" aria-label="文本或 URL" class="tool-textarea tool-input-mono" rows="8" spellcheck="false" placeholder="输入文本或已编码内容，如：https://blog.xpww.cn/?q=苏禾&lang=zh"></textarea>
       </div>
       <div class="tool-pane">
         <span class="tool-pane-label">
           输出
-          <button v-if="output" class="tool-btn-ghost" style="padding: 0.15rem 0.5rem; font-size: 0.75rem" @click="copy(output)">复制</button>
+          <button v-if="output" class="tool-btn-ghost tool-btn-small" @click="copy(output)">复制</button>
         </span>
-        <textarea v-if="output" v-model="output" class="tool-textarea tool-input-mono" rows="8" spellcheck="false" readonly></textarea>
-        <p v-else-if="error" class="tool-error">{{ error }}</p>
-        <p v-else class="tool-tip" style="padding: 2rem 0; text-align: center">结果会显示在这里</p>
+        <textarea v-if="output" v-model="output" aria-label="输出" class="tool-textarea tool-input-mono" rows="8" spellcheck="false" readonly></textarea>
+        <p v-else-if="error" class="tool-error" role="alert">{{ error }}</p>
+        <p v-else class="tool-empty">结果会显示在这里</p>
       </div>
     </div>
 
     <h4 class="tool-subtitle">URL 查询参数解析</h4>
-    <input v-model="urlInput" class="tool-input" placeholder="粘贴完整 URL 或 ?a=1&b=2 参数串" />
+    <input v-model="urlInput" aria-label="待解析的 URL 或查询参数" class="tool-input" placeholder="粘贴完整 URL 或 ?a=1&b=2 参数串" />
     <table v-if="params.length" class="tool-table">
       <thead>
         <tr><th>参数</th><th>值</th><th></th></tr>
@@ -93,11 +97,11 @@ function swap() {
         <tr v-for="(p, i) in params" :key="i">
           <td>{{ p.key }}</td>
           <td>{{ p.value }}</td>
-          <td><button class="tool-btn-ghost" style="padding: 0.1rem 0.5rem; font-size: 0.75rem" @click="copy(`${p.key}=${p.value}`)">复制</button></td>
+          <td><button class="tool-btn-ghost tool-btn-small" @click="copy(`${p.key}=${p.value}`)">复制</button></td>
         </tr>
       </tbody>
     </table>
     <p v-else-if="urlInput.trim()" class="tool-tip">没有解析到参数</p>
-    <div v-if="copied" class="tool-copied">已复制到剪贴板</div>
+    <div v-if="copied" class="tool-copied" role="status">已复制到剪贴板</div>
   </div>
 </template>

@@ -2,9 +2,10 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useCopy } from './useCopy.js'
 
-const now = ref(Date.now())
+const now = ref(null)
 let timer = null
 onMounted(() => {
+  now.value = Date.now()
   timer = setInterval(() => (now.value = Date.now()), 1000)
 })
 onBeforeUnmount(() => clearInterval(timer))
@@ -48,22 +49,22 @@ function fillNow(unit) {
     <div class="tool-kv">
       <div class="tool-kv-row">
         <span class="tool-kv-key">当前时间戳（秒）</span>
-        <code class="tool-code" @click="copy(Math.floor(now / 1000))">{{ Math.floor(now / 1000) }}</code>
-        <button class="tool-btn-ghost" style="padding: 0.15rem 0.5rem; font-size: 0.75rem" @click="fillNow('s')">填入</button>
+        <button type="button" class="tool-code" :disabled="!now" @click="copy(Math.floor(now / 1000))">{{ now ? Math.floor(now / 1000) : '—' }}</button>
+        <button class="tool-btn-ghost tool-btn-small" @click="fillNow('s')">填入</button>
       </div>
       <div class="tool-kv-row">
         <span class="tool-kv-key">当前时间戳（毫秒）</span>
-        <code class="tool-code" @click="copy(now)">{{ now }}</code>
-        <button class="tool-btn-ghost" style="padding: 0.15rem 0.5rem; font-size: 0.75rem" @click="fillNow('ms')">填入</button>
+        <button type="button" class="tool-code" :disabled="!now" @click="copy(now)">{{ now || '—' }}</button>
+        <button class="tool-btn-ghost tool-btn-small" @click="fillNow('ms')">填入</button>
       </div>
       <div class="tool-kv-row">
         <span class="tool-kv-key">当前时间</span>
-        <span class="tool-tip">{{ new Date(now).toLocaleString() }}</span>
+        <span class="tool-tip">{{ now ? new Date(now).toLocaleString() : '—' }}</span>
       </div>
     </div>
 
     <h4 class="tool-subtitle">时间戳 → 日期</h4>
-    <input v-model="tsInput" class="tool-input tool-input-mono" placeholder="输入时间戳，如 1735689600 或 1735689600000（按位数自动识别秒/毫秒）" />
+    <input v-model="tsInput" class="tool-input tool-input-mono" aria-label="时间戳" inputmode="numeric" placeholder="输入秒或毫秒时间戳" />
     <div v-if="tsResult" class="tool-kv">
       <div class="tool-kv-row">
         <span class="tool-kv-key">本地时间</span>
@@ -75,26 +76,26 @@ function fillNow(unit) {
       </div>
       <div class="tool-kv-row">
         <span class="tool-kv-key">毫秒时间戳</span>
-        <code class="tool-code" @click="copy(tsResult.ms)">{{ tsResult.ms }}</code>
+        <button type="button" class="tool-code" @click="copy(tsResult.ms)">{{ tsResult.ms }}</button>
       </div>
       <div class="tool-kv-row">
         <span class="tool-kv-key">秒时间戳</span>
-        <code class="tool-code" @click="copy(tsResult.seconds)">{{ tsResult.seconds }}</code>
+        <button type="button" class="tool-code" @click="copy(tsResult.seconds)">{{ tsResult.seconds }}</button>
       </div>
     </div>
 
     <h4 class="tool-subtitle">日期 → 时间戳</h4>
-    <input v-model="dateInput" class="tool-input" type="datetime-local" step="1" />
+    <input v-model="dateInput" class="tool-input" aria-label="本地时间" type="datetime-local" step="1" />
     <div v-if="dateResult" class="tool-kv">
       <div class="tool-kv-row">
         <span class="tool-kv-key">毫秒时间戳</span>
-        <code class="tool-code" @click="copy(dateResult.ms)">{{ dateResult.ms }}</code>
+        <button type="button" class="tool-code" @click="copy(dateResult.ms)">{{ dateResult.ms }}</button>
       </div>
       <div class="tool-kv-row">
         <span class="tool-kv-key">秒时间戳</span>
-        <code class="tool-code" @click="copy(dateResult.seconds)">{{ dateResult.seconds }}</code>
+        <button type="button" class="tool-code" @click="copy(dateResult.seconds)">{{ dateResult.seconds }}</button>
       </div>
     </div>
-    <div v-if="copied" class="tool-copied">已复制到剪贴板</div>
+    <div v-if="copied" class="tool-copied" role="status">已复制到剪贴板</div>
   </div>
 </template>

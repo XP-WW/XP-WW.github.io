@@ -12,11 +12,10 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 // 内置选择器使用的 localStorage key 与预设类名
 const PRESET_KEY = 'VUEPRESS_THEME_COLOR'
-const PRESET_CLASSES = ['theme-2', 'theme-3', 'theme-4', 'theme-5', 'theme-6']
 // 自定义颜色使用的 localStorage key
 const CUSTOM_KEY = 'VUEPRESS_THEME_COLOR_CUSTOM'
 
-const customColor = ref('#3eaf7c')
+const customColor = ref('#2e65e8')
 // 注入目标（桌面外观弹层 + 移动端外观区域各一个锚点）
 const targets = ref([])
 
@@ -65,23 +64,18 @@ function hslToHex(h, s, l) {
   return `#${to(f(0))}${to(f(8))}${to(f(4))}`
 }
 
-// 推导规则与 theme-hope 的 theme-color-picker.scss 保持一致：
-// 浅色 accent L=35 / bg L=45 / hover L=50 / soft L=40 S=80 a=0.15
-// 深色 accent L=55 / bg L=47.5 / hover L=45 / soft L=40 S=80 a=0.16
+// 亮色背景配深色链接，暗色背景配亮色链接。主按钮始终使用白字。
 function applyCustom(hex) {
   const { h, s } = hexToHsl(hex)
   ensureStyleEl().textContent = `
 :root {
-  --vp-c-accent: ${hslToHex(h, s, 35)};
-  --vp-c-accent-bg: ${hslToHex(h, s, 45)};
-  --vp-c-accent-hover: ${hslToHex(h, s, 50)};
-  --vp-c-accent-soft: hsl(${Math.round(h)}, 80%, 40%, 0.15);
+  --vp-c-accent: ${hslToHex(h, s, 28)};
+  --vp-c-accent-bg: ${hslToHex(h, s, 32)};
+  --vp-c-accent-hover: ${hslToHex(h, s, 27)};
+  --vp-c-accent-soft: hsl(${Math.round(h)}, ${s}%, 45%, 0.14);
 }
 [data-theme='dark'] {
-  --vp-c-accent: ${hslToHex(h, s, 55)};
-  --vp-c-accent-bg: ${hslToHex(h, s, 47.5)};
-  --vp-c-accent-hover: ${hslToHex(h, s, 45)};
-  --vp-c-accent-soft: hsl(${Math.round(h)}, 80%, 40%, 0.16);
+  --vp-c-accent: ${hslToHex(h, s, 75)};
 }`
 }
 
@@ -90,9 +84,15 @@ function clearCustom() {
   localStorage.removeItem(CUSTOM_KEY)
 }
 
+function onPresetClick(event) {
+  // 默认色不会给 html 添加类，不能只靠 MutationObserver 判断。
+  if (event.target.closest('.vp-theme-color-picker .theme-color')) clearCustom()
+}
+
 function chooseCustom(hex) {
   // 与内置选择器互斥：清掉预设类及其记忆
-  for (const c of PRESET_CLASSES) document.documentElement.classList.remove(c)
+  const classes = document.documentElement.classList
+  classes.remove(...[...classes].filter((name) => /^theme-\d+$/.test(name)))
   localStorage.removeItem(PRESET_KEY)
   applyCustom(hex)
   localStorage.setItem(CUSTOM_KEY, hex)
@@ -119,13 +119,8 @@ function injectAnchors() {
 function observe() {
   observer = new MutationObserver(() => {
     injectAnchors()
-    // 用户点了内置预设圆点（含默认圆点）时，清除自定义样式
-    if (PRESET_CLASSES.some((c) => document.documentElement.classList.contains(c))) {
-      clearCustom()
-    }
   })
-  // html class 变化（预设切换）+ 全页 DOM 变化（弹层首次渲染时补注入）
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  // 切换移动菜单或页面布局时，外观弹层会重新挂载。
   observer.observe(document.body, { childList: true, subtree: true })
 }
 
@@ -137,19 +132,23 @@ onMounted(() => {
   }
   injectAnchors()
   observe()
+  document.addEventListener('click', onPresetClick)
 })
 
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  document.removeEventListener('click', onPresetClick)
+})
 
 watch(customColor, (hex) => chooseCustom(hex))
 </script>
 
 <template>
   <Teleport v-for="(target, index) in targets" :key="index" :to="target">
-    <div class="vp-theme-color theme-color-custom" aria-hidden="true">
+    <div class="vp-theme-color theme-color-custom">
       <span class="vp-theme-color-title">自定义颜色</span>
       <label class="theme-color-custom-input" :style="{ background: customColor }">
-        <input v-model="customColor" type="color" tabindex="-1" />
+        <input v-model="customColor" type="color" aria-label="自定义主题色" />
       </label>
     </div>
   </Teleport>
@@ -174,6 +173,11 @@ watch(customColor, (hex) => chooseCustom(hex))
   border-radius: 2px;
 
   cursor: pointer;
+
+  &:focus-within {
+    outline: 2px solid var(--vp-c-accent);
+    outline-offset: 2px;
+  }
 
   input[type='color'] {
     position: absolute;

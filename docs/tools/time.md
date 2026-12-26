@@ -1,6 +1,6 @@
 ---
 title: 时间戳转换
-description: Unix 时间戳与日期互转，秒 / 毫秒自动识别，支持任意精度时间戳。
+description: Unix 时间戳与日期互转，按位数识别秒或毫秒，可查看本地时间和 UTC 时间。
 article: false
 ---
 

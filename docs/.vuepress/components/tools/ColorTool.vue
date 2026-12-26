@@ -93,7 +93,7 @@ const shades = computed(() => {
   })
 })
 
-const preview = computed(() => (rgbValue.value ? hex.value : 'transparent'))
+const preview = computed(() => (rgbValue.value ? `#${hex.value.trim().replace(/^#/, '')}` : 'transparent'))
 
 const PRESETS = ['#3eaf7c', '#2196f3', '#f26d6d', '#fb923c', '#a371f7', '#14b8a6', '#e91e63', '#f2c94c']
 </script>
@@ -102,15 +102,15 @@ const PRESETS = ['#3eaf7c', '#2196f3', '#f26d6d', '#fb923c', '#a371f7', '#14b8a6
   <div class="tool-root">
     <div class="tool-color-preview" :style="{ background: preview }"></div>
 
-    <div class="tool-row">
-      <span v-for="p in PRESETS" :key="p">
-        <button
-          class="tool-btn-ghost"
-          :style="{ background: p, width: '1.6rem', height: '1.6rem', padding: 0, borderRadius: '6px', border: 'none' }"
-          :aria-label="`使用颜色 ${p}`"
-          @click="hex = p; syncFromHex()"
-        ></button>
-      </span>
+    <div class="tool-palettes">
+      <button
+        v-for="p in PRESETS"
+        :key="p"
+        :style="{ background: p }"
+        :aria-label="`使用颜色 ${p}`"
+        :aria-pressed="preview.toLowerCase() === p"
+        @click="hex = p; syncFromHex()"
+      ></button>
     </div>
 
     <div class="tool-kv">
@@ -140,13 +140,13 @@ const PRESETS = ['#3eaf7c', '#2196f3', '#f26d6d', '#fb923c', '#a371f7', '#14b8a6
           @click="copy(shade.value)"
         ></button>
       </div>
-      <p class="tool-tip">
-        当前：<code class="tool-code" @click="copy(hex)">{{ hex }}</code>
-        <code class="tool-code" @click="copy(rgb)">{{ rgb }}</code>
-        <code class="tool-code" @click="copy(hsl)">{{ hsl }}</code>
-      </p>
+      <div class="tool-color-values">
+        <button type="button" class="tool-code" @click="copy(hex)">{{ hex }}</button>
+        <button type="button" class="tool-code" @click="copy(rgb)">{{ rgb }}</button>
+        <button type="button" class="tool-code" @click="copy(hsl)">{{ hsl }}</button>
+      </div>
     </template>
-    <p v-else class="tool-error">HEX 格式不正确，支持 #rgb / #rrggbb</p>
-    <div v-if="copied" class="tool-copied">已复制到剪贴板</div>
+    <p v-else class="tool-error" role="alert">HEX 格式不正确，支持 #rgb / #rrggbb</p>
+    <div v-if="copied" class="tool-copied" role="status">已复制到剪贴板</div>
   </div>
 </template>

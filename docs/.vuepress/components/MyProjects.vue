@@ -1,230 +1,296 @@
 <script setup>
-/**
- * 我的项目列表
- * 新增项目：在下面的 projects 数组里照格式加一个对象即可。
- *
- * 字段说明：
- * - name:  项目名称（必填）
- * - desc:  一句话介绍（必填）
- * - link:  项目主页 / 演示地址，整卡点击跳转（必填）
- * - repo:  GitHub 仓库地址，显示卡片右下角的按钮（可选）
- * - tags:  标签数组（可选）
- * - icon:  项目图标地址，放 docs/.vuepress/public/projects/ 下（可选，默认取名称首字）
- */
+import { ref } from 'vue'
+import SiteIcon from './SiteIcon.vue'
+
+defineProps({ featured: Boolean })
+
+// 两个 GitHub 仓库用于发布版本与文档。首页展示列表前两项。
 const projects = [
   {
     name: 'MiseDesk',
-    desc: '中文桌面界面管理 mise，轻松安装和切换 Node.js、Java、Python 等开发工具版本，支持环境诊断、本机环境导入与自定义安装目录。',
+    summary: '用中文桌面界面管理 mise，按项目切换 Node.js、Java 等工具的版本。',
+    details: '用中文桌面界面管理 mise，安装 Node.js、Java、Python 等开发工具，按项目切换版本。支持导入已有环境和诊断配置问题。',
+    tags: ['开发工具', '桌面应用', '跨平台'],
     link: 'https://mise.xpww.cn/',
     repo: 'https://github.com/XP-WW/mise-desk',
-    tags: ['开发工具', '桌面应用', '跨平台'],
     icon: '/projects/misedesk.svg',
+    preview: '/projects/mise-preview.webp',
+    thumbnail: '/projects/mise-thumb.webp',
+    alt: 'MiseDesk 的环境总览和本地工具列表',
+    tint: '#8d95ff',
   },
   {
     name: '谁是卧底',
-    desc: '面对面的局域网聚会游戏：4–12 人，一台电脑启动，手机连同一 Wi-Fi 扫码加入。私密发词、轮流描述、面对面投票、自动判胜，无需联网注册。',
+    summary: '4–12 人面对面玩的聚会游戏。手机连上同一 Wi-Fi，扫码就能领词。',
+    details: '电脑开房，手机连上同一 Wi-Fi 扫码加入。4–12 人面对面描述、投票，系统负责私密发词和判胜，掉线也能重新加入。',
+    tags: ['聚会游戏', '局域网', 'Web'],
     link: 'https://spy.xpww.cn/',
     repo: 'https://github.com/XP-WW/spy',
-    tags: ['聚会游戏', '局域网', 'Web'],
     icon: '/projects/spy.png',
+    preview: '/projects/spy-preview.webp',
+    thumbnail: '/projects/spy-thumb.webp',
+    alt: '谁是卧底的创建房间和角色选择界面',
+    tint: '#ffc642',
   },
 ]
 
-const domain = (url) => url.replace(/^https?:\/\//, '').replace(/\/$/, '')
+const previewDialog = ref(null)
+const active = ref(null)
+
+function preview(project) {
+  active.value = project
+  previewDialog.value.showModal()
+}
 </script>
 
 <template>
-  <div class="my-projects">
-    <a
-      v-for="p in projects"
-      :key="p.name"
-      class="project-card no-external-link-icon"
-      :href="p.link"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      <div class="project-icon" :class="{ 'project-icon-solid': !p.icon }" aria-hidden="true">
-        <img v-if="p.icon" class="project-icon-img" :src="p.icon" :alt="`${p.name} 图标`" loading="lazy" />
-        <template v-else>{{ p.name[0] }}</template>
-      </div>
-
-      <div class="project-body">
-        <div class="project-title-row">
-          <span class="project-name">{{ p.name }}</span>
-          <span class="project-domain">{{ domain(p.link) }}</span>
-          <span class="project-arrow" aria-hidden="true">↗</span>
-        </div>
-
-        <p class="project-desc">{{ p.desc }}</p>
-
-        <div class="project-meta">
-          <div v-if="p.tags?.length" class="project-tags">
-            <span v-for="t in p.tags" :key="t" class="project-tag">{{ t }}</span>
+  <div>
+    <header v-if="!featured" class="page-heading">
+      <h1>我的项目</h1>
+      <p>给自己写开发工具，也给朋友们做聚会游戏。</p>
+    </header>
+    <div class="projects" :class="{ featured }">
+      <article
+        v-for="project in featured ? projects.slice(0, 2) : projects"
+        :key="project.name"
+        class="project panel"
+        :style="{ '--tint': project.tint }"
+      >
+        <button v-if="!featured" type="button" class="preview" :aria-label="'放大查看' + project.name + '截图'" @click="preview(project)">
+          <img :src="project.preview" :alt="project.alt" />
+          <SiteIcon name="zoom" />
+        </button>
+        <div class="project-info">
+          <component :is="featured ? 'h3' : 'h2'" class="project-name">
+            <img class="project-logo" :src="project.icon" alt="" width="42" height="42" />
+            <a :href="project.link" target="_blank" rel="noopener noreferrer">
+              {{ project.name }} <SiteIcon name="external" :size="17" />
+            </a>
+          </component>
+          <p>{{ featured ? project.summary : project.details }}</p>
+          <div class="tags">
+            <span v-for="tag in project.tags" :key="tag">{{ tag }}</span>
           </div>
-          <a
-            v-if="p.repo"
-            class="project-repo no-external-link-icon"
-            :href="p.repo"
-            target="_blank"
-            rel="noopener noreferrer"
-            @click.stop
-          >
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
-              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
-            </svg>
-            GitHub
-          </a>
+          <div v-if="!featured" class="actions">
+            <a class="site-button primary" :href="project.link" target="_blank" rel="noopener noreferrer">
+              项目官网 <SiteIcon name="external" :size="16" />
+            </a>
+            <a class="site-button" :href="project.repo" target="_blank" rel="noopener noreferrer">
+              <SiteIcon name="github" :size="17" /> GitHub
+            </a>
+          </div>
         </div>
-      </div>
-    </a>
+        <img v-if="featured" class="thumbnail" :src="project.thumbnail || project.preview" alt="" />
+      </article>
+    </div>
+    <dialog v-if="!featured" ref="previewDialog" :aria-label="active?.alt" @click.self="previewDialog.close()">
+      <img v-if="active" :src="active.preview" :alt="active.alt" />
+      <button type="button" autofocus aria-label="关闭大图" @click="previewDialog.close()">
+        <SiteIcon name="close" />
+      </button>
+    </dialog>
   </div>
 </template>
 
-<style scoped>
-.my-projects {
+<style scoped lang="scss">
+.projects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--card-gap);
+}
+
+.project {
+  position: relative;
+  overflow: hidden;
+  --wash: color-mix(in srgb, var(--tint) 22%, var(--vp-c-bg-elv));
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  margin-top: 1.4rem;
 }
 
-.project-card {
+.project-info {
   display: flex;
-  gap: 1.1rem;
-  padding: 1.4rem 1.5rem;
-  border: 1px solid var(--vp-c-border, #e2e2e3);
-  border-radius: 12px;
-  background: var(--vp-c-bg-soft, #f6f6f7);
-  color: inherit;
-  text-decoration: none !important;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.project-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--vp-c-accent, #3eaf7c);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-}
-
-html[data-theme='dark'] .project-card {
-  background: var(--vp-c-bg-soft, #242424);
-}
-
-html[data-theme='dark'] .project-card:hover {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-}
-
-.project-icon {
-  flex-shrink: 0;
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  font-size: 1.7rem;
-  font-weight: 700;
-  color: #fff;
-}
-
-/* 无图标时的首字回退底色 */
-.project-icon-solid {
-  background: linear-gradient(135deg, #6366f1, #22d3ee);
-}
-
-.project-icon-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.project-body {
-  min-width: 0;
+  flex-direction: column;
   flex: 1;
-}
+  align-items: flex-start;
+  padding: 26px;
+  gap: 16px;
 
-.project-title-row {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
+  p {
+    margin: 0;
+    color: var(--vp-c-text-mute);
+    font-size: .96rem;
+    line-height: 1.8;
+  }
+
+  .actions {
+    margin-top: 8px;
+  }
 }
 
 .project-name {
-  font-size: 1.15rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.project-domain {
-  font-size: 0.78rem;
-  color: var(--vp-c-text-mute, #8a8a8e);
-}
-
-.project-arrow {
-  margin-left: auto;
-  flex-shrink: 0;
-  color: var(--vp-c-text-mute, #8a8a8e);
-  font-size: 1.05rem;
-  transition: color 0.2s ease;
-}
-
-.project-card:hover .project-arrow {
-  color: var(--vp-c-accent, #3eaf7c);
-}
-
-.project-desc {
-  margin: 0.55rem 0 0.9rem;
-  font-size: 0.92rem;
-  line-height: 1.7;
-  color: var(--vp-c-text-mute, #67676c);
-}
-
-.project-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
-  flex-wrap: wrap;
+  gap: 12px;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: inherit;
+    font-weight: inherit;
+    &:hover { color: var(--vp-c-accent); }
+  }
+
+  svg { color: var(--vp-c-text-subtle); }
 }
 
-.project-tags {
+.project-logo {
+  border-radius: 11px;
+  &[src$=".svg"] {
+    padding: 5px;
+    background: #eeefff;
+  }
+}
+
+.tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  margin-top: auto;
+  gap: 7px;
+
+  span {
+    background: var(--vp-c-bg-soft);
+    color: var(--vp-c-text-subtle);
+    padding: 4px 9px;
+    font-size: .77rem;
+    line-height: 1.4;
+    border-radius: 6px;
+  }
 }
 
-.project-tag {
-  font-size: 0.75rem;
-  line-height: 1.5;
-  padding: 0.08rem 0.7rem;
-  border: 1px solid var(--vp-c-border, #e2e2e3);
-  border-radius: 999px;
-  color: var(--vp-c-text-mute, #67676c);
+.preview {
+  display: grid;
+  position: relative;
+  place-items: center;
+  padding: 5%;
+  border: 0;
+  background: linear-gradient(125deg, var(--wash), color-mix(in srgb, var(--tint) 42%, var(--vp-c-bg-elv)));
+  cursor: zoom-in;
+  overflow: hidden;
+
+  img {
+    display: block;
+    max-width: 94%;
+    height: clamp(200px, 21vw, 350px);
+    object-fit: contain;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgb(20 37 68 / 12%);
+    transition: transform .25s;
+  }
+  &:hover img { transform: scale(1.035); }
+  &:focus-visible { outline-offset: -4px; }
+
+  svg {
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    box-sizing: content-box;
+    padding: 8px;
+    border-radius: 50%;
+    background: var(--vp-c-bg-elv);
+    color: var(--vp-c-text);
+    box-shadow: var(--panel-shadow);
+  }
 }
 
-.project-repo {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.82rem;
-  font-weight: 500;
-  padding: 0.28rem 0.85rem;
-  border: 1px solid var(--vp-c-accent, #3eaf7c);
-  border-radius: 999px;
-  color: var(--vp-c-accent, #3eaf7c);
-  text-decoration: none !important;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease;
+.featured {
+  .project {
+    background: linear-gradient(104deg, var(--vp-c-bg-elv) 42%, var(--wash));
+    transition: box-shadow .2s, transform .2s, border-color .2s;
+
+    &:hover, &:focus-within {
+      border-color: color-mix(in srgb, var(--tint) 62%, var(--vp-c-border));
+      transform: translateY(-3px);
+      box-shadow: 0 7px 19px rgb(31 53 97 / 8%);
+    }
+  }
+
+  .project-info {
+    width: 60%;
+    padding: 24px 0 24px 25px;
+    gap: 13px;
+
+    p {
+      font-size: .93rem;
+      line-height: 1.7;
+      text-wrap: balance;
+    }
+  }
+
+  .project-name {
+    font-size: 1.32rem;
+    a::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+  }
 }
 
-.project-repo:hover {
-  background: var(--vp-c-accent, #3eaf7c);
-  color: #fff;
+.thumbnail {
+  position: absolute;
+  width: 51%;
+  left: 65%;
+  top: 20%;
+  border-radius: 9px;
+  transform: rotate(-6deg);
+  box-shadow: 0 5px 22px rgb(40 50 86 / 15%);
+}
+
+dialog {
+  position: fixed;
+  max-width: 96vw;
+  padding: 0;
+  border: none;
+  background: transparent;
+  &::backdrop { background: rgb(10 18 34 / 78%); }
+  img { display: block; max-width: 94vw; max-height: 86vh; border-radius: 10px; }
+  button {
+    position: fixed;
+    top: 12px;
+    right: 16px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: white;
+    background: #283750;
+    cursor: pointer;
+    border: 1px solid #ffffff55;
+  }
+}
+
+@media (max-width: 900px) {
+  .projects { grid-template-columns: minmax(0, 1fr); }
+  .project-info { padding: 22px; }
+  .preview img { width: 84%; height: auto; }
+  .thumbnail { width: 44%; }
+}
+
+@media (max-width: 560px) {
+  .project-info { padding: 18px; }
+  .featured .project-info {
+    width: 67%;
+    padding: 18px 0 18px 18px;
+    gap: 10px;
+    p { font-size: .85rem; }
+  }
+  .featured .project-name { font-size: 1.1rem; gap: 8px; }
+  .project-logo { width: 36px; height: 36px; }
+  .thumbnail { width: 61%; left: 72%; top: 24%; }
+  .tags { gap: 5px; }
+  .tags span { padding: 3px 6px; font-size: .7rem; }
 }
 </style>

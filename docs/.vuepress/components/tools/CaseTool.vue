@@ -35,16 +35,16 @@ const variants = computed(() => {
   <div class="tool-root">
     <div class="tool-pane">
       <span class="tool-pane-label">输入任意文本（自动拆词）</span>
-      <input v-model="input" class="tool-input" placeholder="如：hello world / helloWorld / HELLO_WORLD / hello-world" />
+      <input v-model="input" aria-label="待拆词的文本" class="tool-input" placeholder="如：hello world / helloWorld / HELLO_WORLD / hello-world" />
     </div>
     <p v-if="words.length" class="tool-tip">识别到 {{ words.length }} 个词：{{ words.join(' · ') }}</p>
     <div v-if="variants.length" class="tool-kv">
       <div v-for="v in variants" :key="v.name" class="tool-kv-row">
         <span class="tool-kv-key">{{ v.name }}</span>
-        <code class="tool-code tool-kv-value" @click="copy(v.value)">{{ v.value }}</code>
+        <button type="button" class="tool-code tool-kv-value" @click="copy(v.value)">{{ v.value }}</button>
       </div>
     </div>
     <p class="tool-tip">拆词规则：非字母数字字符切分 + 驼峰边界切分；点击结果复制。</p>
-    <div v-if="copied" class="tool-copied">已复制到剪贴板</div>
+    <div v-if="copied" class="tool-copied" role="status">已复制到剪贴板</div>
   </div>
 </template>

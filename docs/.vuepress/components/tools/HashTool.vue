@@ -123,7 +123,7 @@ function copyAll() {
       <button class="tool-btn-ghost" :disabled="!results.length" @click="copyAll">全部复制</button>
     </div>
     <textarea
-      v-model="input"
+      v-model="input" aria-label="待计算哈希的文本"
       class="tool-textarea"
       rows="6"
       placeholder="输入要计算哈希的文本，结果实时计算"
@@ -131,10 +131,10 @@ function copyAll() {
     <div v-if="results.length" class="tool-kv">
       <div v-for="[name, value] in results" :key="name" class="tool-kv-row">
         <span class="tool-kv-key">{{ name }}</span>
-        <code class="tool-code tool-kv-value" @click="copy(value)">{{ value }}</code>
+        <button type="button" class="tool-code tool-kv-value" @click="copy(value)">{{ value }}</button>
       </div>
     </div>
-    <p class="tool-tip">点击单行复制。MD5 为兼容旧系统展示，密码存储请用 SHA-256 以上算法。</p>
-    <div v-if="copied" class="tool-copied">已复制到剪贴板</div>
+    <p class="tool-tip">点击单条结果复制，或用「全部复制」一次复制所有结果。</p>
+    <div v-if="copied" class="tool-copied" role="status">已复制到剪贴板</div>
   </div>
 </template>

@@ -77,32 +77,33 @@ function clearAll() {
       <label class="tool-check">
         <input v-model="sortKeys" type="checkbox" /> 按键名排序
       </label>
-      <button class="tool-btn" @click="run('format')">格式化</button>
-      <button class="tool-btn" @click="run('min')">压缩</button>
-      <button class="tool-btn-ghost" @click="loadSample">填入示例</button>
-      <button class="tool-btn-ghost" @click="clearAll">清空</button>
+      <div class="tool-actions">
+        <button class="tool-btn" @click="run('format')">格式化</button>
+        <button class="tool-btn" @click="run('min')">压缩</button>
+        <button class="tool-btn-ghost" @click="loadSample">填入示例</button>
+        <button class="tool-btn-ghost" @click="clearAll">清空</button>
+      </div>
     </div>
 
     <div class="tool-panes">
       <div class="tool-pane">
         <span class="tool-pane-label">输入 JSON</span>
-        <textarea v-model="input" class="tool-textarea" rows="14" spellcheck="false" placeholder='粘贴 JSON，例如：{"name":"苏禾","tags":["blog","dev"]}'></textarea>
+        <textarea v-model="input" aria-label="输入 JSON" class="tool-textarea tool-input-mono" rows="14" spellcheck="false" placeholder='粘贴 JSON，例如：{"name":"苏禾","tags":["blog","dev"]}'></textarea>
       </div>
       <div class="tool-pane">
         <span class="tool-pane-label">
           输出
           <template v-if="output">
-            <button class="tool-btn-ghost" style="padding: 0.15rem 0.5rem; font-size: 0.75rem" @click="copy(output)">复制</button>
+            <button class="tool-btn-ghost tool-btn-small" @click="copy(output)">复制</button>
           </template>
         </span>
-        <pre v-if="output" class="tool-output" style="flex: 1">{{ output }}</pre>
-        <p v-else-if="error" class="tool-error">{{ error }}</p>
-        <p v-else class="tool-tip" style="padding: 2rem 0; text-align: center">结果会显示在这里</p>
+        <pre v-if="output" class="tool-output">{{ output }}</pre>
+        <p v-else-if="error" class="tool-error" role="alert">{{ error }}</p>
+        <p v-else class="tool-empty">结果会显示在这里</p>
       </div>
     </div>
 
-    <p v-if="error && output === ''" class="tool-error">{{ error }}</p>
     <p v-if="stats" class="tool-tip">{{ stats }}</p>
-    <div v-if="copied" class="tool-copied">已复制到剪贴板</div>
+    <div v-if="copied" class="tool-copied" role="status">已复制到剪贴板</div>
   </div>
 </template>

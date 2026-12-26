@@ -48,15 +48,15 @@ const charTable = computed(() => {
     <div class="tool-panes">
       <div class="tool-pane">
         <span class="tool-pane-label">输入</span>
-        <textarea v-model="input" class="tool-textarea" rows="8" spellcheck="false" placeholder="输入中文或 \uXXXX 转义串"></textarea>
+        <textarea v-model="input" aria-label="文本或 Unicode 转义串" class="tool-textarea" rows="8" spellcheck="false" placeholder="输入中文或 \uXXXX 转义串"></textarea>
       </div>
       <div class="tool-pane">
         <span class="tool-pane-label">
           输出
-          <button v-if="output" class="tool-btn-ghost" style="padding: 0.15rem 0.5rem; font-size: 0.75rem" @click="copy(output)">复制</button>
+          <button v-if="output" class="tool-btn-ghost tool-btn-small" @click="copy(output)">复制</button>
         </span>
-        <textarea v-if="output" v-model="output" class="tool-textarea tool-input-mono" rows="8" spellcheck="false" readonly></textarea>
-        <p v-else class="tool-tip" style="padding: 2rem 0; text-align: center">结果会显示在这里</p>
+        <textarea v-if="output" v-model="output" aria-label="输出" class="tool-textarea tool-input-mono" rows="8" spellcheck="false" readonly></textarea>
+        <p v-else class="tool-empty">结果会显示在这里</p>
       </div>
     </div>
 
@@ -76,6 +76,6 @@ const charTable = computed(() => {
         </tbody>
       </table>
     </template>
-    <div v-if="copied" class="tool-copied">已复制到剪贴板</div>
+    <div v-if="copied" class="tool-copied" role="status">已复制到剪贴板</div>
   </div>
 </template>

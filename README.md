@@ -18,11 +18,35 @@ npm run docs:build # 构建，产物在 docs/.vuepress/dist
 docs/
 ├── .vuepress/
 │   ├── config.js      # 站点配置（主题、导航、插件）
-│   └── public/        # 静态资源（logo、头像、favicon）
+│   ├── components/    # 页面、文章布局、工具与筛选组件
+│   ├── data/updates.js # 项目发布与站点更新记录
+│   ├── feed.js        # 合并文章和动态，生成 RSS
+│   ├── styles/        # 主题色、全站样式和工具表单
+│   └── public/        # 头像、日夜插画和项目截图
 ├── README.md          # 博客主页
+├── updates.md         # 近期动态和订阅入口
+├── projects.md        # 我的项目
+├── tools.md           # 工具箱
+├── tools/             # 各工具详情页
+├── links.md           # 开发导航
 ├── intro.md           # 关于我
 └── posts/             # 文章（Markdown）
 ```
+
+## 维护首页
+
+- 首页和项目页共用 `components/MyProjects.vue` 的项目列表，前两项会在首页展示。官网使用 `link`，GitHub 发布仓库使用 `repo`。截图放在 `public/projects/` 下，`preview` 用于大图，`thumbnail` 用于首页缩略图。
+- 首页优先展示最近收藏的四个工具，空位按 `components/ToolBox.vue` 中的顺序补齐。每项的 `key` 对应 `docs/tools/<key>.md`，`aliases` 用来补充搜索关键词。收藏只在当前浏览器的 `VUEPRESS_TOOL_FAVORITES` 中保存工具标识。
+- 开发导航的文档清单在 `data/links.js` 中的 `docs` 数组，`shortcuts` 指定首页的六个入口。图标在 `public/links/`，来源与许可见 [Devicon 授权文件](docs/.vuepress/public/links/LICENSE.txt)。全站搜索会同时索引文档说明和动态记录。
+- 首页有文章时会显示文章列表的前三篇。个人简介和签名在 `docs/intro.md`，技术栈在 `components/AboutMe.vue`。
+- 组件、样式和静态资源路径均相对于 `docs/.vuepress/`。插画制作和项目截图来源见[视觉素材说明](docs/.vuepress/artwork.md)。
+
+## 动态与订阅
+
+- 在 `docs/.vuepress/data/updates.js` 手动维护项目发布和站点更新，时间使用带时区的 ISO 8601 格式。项目发布链接指向对应的 GitHub Release，构建时无需请求 GitHub。
+- 构建时自动合并带日期的文章，按时间倒序显示。首页展示最近四条，动态页可按类别筛选，`/rss.xml` 收录最近三十条。文章摘要取自 `description`。
+- 设置 `article: false` 或 `draft: true` 会将页面从文章列表、动态和订阅源中排除。页面仍会构建，请勿用这两个字段隐藏私密内容。
+- 文章默认使用主题的阅读布局，附带阅读进度条、复制链接和 RSS 入口。自定义了 `layout` 的文章沿用指定布局。
 
 ## 如何写文章
 

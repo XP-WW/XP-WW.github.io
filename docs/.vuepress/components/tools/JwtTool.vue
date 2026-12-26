@@ -86,7 +86,7 @@ const showError = computed(() => input.value.trim() !== '' && (!header.value || 
     <div class="tool-pane">
       <span class="tool-pane-label">输入 Token</span>
       <textarea
-        v-model="input"
+        v-model="input" aria-label="输入 Token"
         class="tool-textarea tool-input-mono"
         rows="4"
         spellcheck="false"
@@ -98,7 +98,7 @@ const showError = computed(() => input.value.trim() !== '' && (!header.value || 
       <div class="tool-row">
         <span class="tool-tip">算法：{{ alg }}</span>
         <input
-          v-model="secret"
+          v-model="secret" aria-label="可选签名校验密钥"
           class="tool-input tool-input-mono"
           style="flex: 1; min-width: 10rem"
           type="password"
@@ -112,14 +112,14 @@ const showError = computed(() => input.value.trim() !== '' && (!header.value || 
         <div class="tool-pane">
           <span class="tool-pane-label">
             Header（头部）
-            <button class="tool-btn-ghost" style="padding: 0.15rem 0.5rem; font-size: 0.75rem" @click="copy(header)">复制</button>
+            <button class="tool-btn-ghost tool-btn-small" @click="copy(header)">复制</button>
           </span>
           <pre class="tool-output">{{ header }}</pre>
         </div>
         <div class="tool-pane">
           <span class="tool-pane-label">
             Payload（载荷）
-            <button class="tool-btn-ghost" style="padding: 0.15rem 0.5rem; font-size: 0.75rem" @click="copy(payload)">复制</button>
+            <button class="tool-btn-ghost tool-btn-small" @click="copy(payload)">复制</button>
           </span>
           <pre class="tool-output">{{ payload }}</pre>
         </div>
@@ -128,11 +128,11 @@ const showError = computed(() => input.value.trim() !== '' && (!header.value || 
       <p v-for="(line, i) in timeClaims" :key="i" class="tool-tip" :style="line.includes('已过期') ? 'color: #e64545' : ''">{{ line }}</p>
 
       <p class="tool-tip">
-        🔏 Signature：<code class="tool-code" @click="copy(parts[2])">{{ parts[2] }}</code>
+        🔏 Signature：<button type="button" class="tool-code" @click="copy(parts[2])">{{ parts[2] }}</button>
       </p>
       <p class="tool-tip">提示：解码只展示内容；除提供密钥校验外，不会验证 RS/ES 等非对称算法签名。</p>
     </template>
-    <p v-else-if="showError" class="tool-error">不是有效的三段式 JWT Token（Header / Payload 需为 Base64URL 编码的 JSON）</p>
-    <div v-if="copied" class="tool-copied">已复制到剪贴板</div>
+    <p v-else-if="showError" class="tool-error" role="alert">不是有效的三段式 JWT Token（Header / Payload 需为 Base64URL 编码的 JSON）</p>
+    <div v-if="copied" class="tool-copied" role="status">已复制到剪贴板</div>
   </div>
 </template>

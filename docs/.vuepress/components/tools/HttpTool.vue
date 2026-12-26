@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useCopy } from './useCopy.js'
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
@@ -125,11 +125,13 @@ async function send() {
 
 const HISTORY_KEY = 'VUEPRESS_TOOL_HTTP_HISTORY'
 const history = ref([])
-try {
-  history.value = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]')
-} catch {
-  history.value = []
-}
+onMounted(() => {
+  try {
+    history.value = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]')
+  } catch {
+    history.value = []
+  }
+})
 
 function saveHistory() {
   const item = { method: method.value, url: url.value, ts: Date.now() }
@@ -182,12 +184,13 @@ function formatTime(ts) {
 <template>
   <div class="tool-root">
     <!-- 请求行 -->
-    <div class="tool-row">
-      <select v-model="method" class="tool-select" style="font-family: ui-monospace, monospace; font-weight: 600">
+    <div class="tool-row tool-request">
+      <select v-model="method" aria-label="请求方法" class="tool-select tool-input-mono">
         <option v-for="m in METHODS" :key="m" :value="m">{{ m }}</option>
       </select>
       <input
         v-model="url"
+        aria-label="请求地址"
         class="tool-input tool-input-mono tool-flex-1"
         placeholder="https://api.example.com/users?id=1"
         spellcheck="false"
@@ -200,26 +203,26 @@ function formatTime(ts) {
 
     <!-- 查询参数 -->
     <h4 class="tool-subtitle">查询参数（自动拼接到 URL）</h4>
-    <div v-for="(row, i) in params" :key="i" class="tool-row" style="gap: 0.4rem">
+    <div v-for="(row, i) in params" :key="i" class="tool-row tool-pair">
       <input v-model="row.enabled" type="checkbox" :aria-label="`启用参数 ${i + 1}`" />
-      <input v-model="row.key" class="tool-input tool-input-mono tool-flex-1" placeholder="参数名" spellcheck="false" />
-      <input v-model="row.value" class="tool-input tool-input-mono tool-flex-1" placeholder="参数值" spellcheck="false" />
-      <button class="tool-btn-ghost" style="padding: 0.3rem 0.6rem" @click="removeRow(params, i)">✕</button>
+      <input v-model="row.key" class="tool-input tool-input-mono tool-flex-1" :aria-label="`参数名 ${i + 1}`" placeholder="参数名" spellcheck="false" />
+      <input v-model="row.value" class="tool-input tool-input-mono tool-flex-1" :aria-label="`参数值 ${i + 1}`" placeholder="参数值" spellcheck="false" />
+      <button class="tool-btn-ghost" :aria-label="`删除参数 ${i + 1}`" @click="removeRow(params, i)">✕</button>
     </div>
     <div class="tool-row">
-      <button class="tool-btn-ghost" style="padding: 0.3rem 0.8rem" @click="addRow(params)">+ 添加参数</button>
+      <button class="tool-btn-ghost" @click="addRow(params)">+ 添加参数</button>
     </div>
 
     <!-- 请求头 -->
     <h4 class="tool-subtitle">请求头</h4>
-    <div v-for="(row, i) in headers" :key="i" class="tool-row" style="gap: 0.4rem">
+    <div v-for="(row, i) in headers" :key="i" class="tool-row tool-pair">
       <input v-model="row.enabled" type="checkbox" :aria-label="`启用请求头 ${i + 1}`" />
-      <input v-model="row.key" class="tool-input tool-input-mono tool-flex-1" placeholder="Header 名，如 Authorization" spellcheck="false" />
-      <input v-model="row.value" class="tool-input tool-input-mono tool-flex-1" placeholder="值" spellcheck="false" />
-      <button class="tool-btn-ghost" style="padding: 0.3rem 0.6rem" @click="removeRow(headers, i)">✕</button>
+      <input v-model="row.key" class="tool-input tool-input-mono tool-flex-1" :aria-label="`请求头名 ${i + 1}`" placeholder="请求头名" spellcheck="false" />
+      <input v-model="row.value" class="tool-input tool-input-mono tool-flex-1" :aria-label="`请求头值 ${i + 1}`" placeholder="请求头值" spellcheck="false" />
+      <button class="tool-btn-ghost" :aria-label="`删除请求头 ${i + 1}`" @click="removeRow(headers, i)">✕</button>
     </div>
     <div class="tool-row">
-      <button class="tool-btn-ghost" style="padding: 0.3rem 0.8rem" @click="addRow(headers)">+ 添加请求头</button>
+      <button class="tool-btn-ghost" @click="addRow(headers)">+ 添加请求头</button>
     </div>
 
     <!-- 请求体 -->
@@ -231,7 +234,7 @@ function formatTime(ts) {
     </div>
     <textarea
       v-if="bodyMode !== 'none'"
-      v-model="body"
+      v-model="body" aria-label="请求体"
       class="tool-textarea tool-input-mono"
       rows="6"
       spellcheck="false"
@@ -239,7 +242,7 @@ function formatTime(ts) {
     ></textarea>
 
     <!-- 错误 -->
-    <p v-if="error" class="tool-error">{{ error }}</p>
+    <p v-if="error" class="tool-error" role="alert">{{ error }}</p>
 
     <!-- 响应 -->
     <template v-if="response">
@@ -254,11 +257,11 @@ function formatTime(ts) {
         <label v-for="(label, key) in { pretty: '美化', raw: '原始', headers: `Headers(${response.headers.length})` }" :key="key" class="tool-check">
           <input v-model="responseView" type="radio" name="responseView" :value="key" /> {{ label }}
         </label>
-        <button class="tool-btn-ghost" style="padding: 0.15rem 0.5rem; font-size: 0.75rem" @click="copy(responseView === 'headers' ? response.headers.map((h) => `${h.key}: ${h.value}`).join('\n') : response.body)">复制</button>
+        <button class="tool-btn-ghost tool-btn-small" @click="copy(responseView === 'headers' ? response.headers.map((h) => `${h.key}: ${h.value}`).join('\n') : response.body)">复制</button>
       </div>
 
-      <pre v-if="responseView === 'pretty'" class="tool-output" style="max-height: 24rem; overflow-y: auto">{{ response.pretty || '（空响应体）' }}</pre>
-      <pre v-else-if="responseView === 'raw'" class="tool-output" style="max-height: 24rem; overflow-y: auto">{{ response.body || '（空响应体）' }}</pre>
+      <pre v-if="responseView === 'pretty'" class="tool-output">{{ response.pretty || '（空响应体）' }}</pre>
+      <pre v-else-if="responseView === 'raw'" class="tool-output">{{ response.body || '（空响应体）' }}</pre>
       <table v-else class="tool-table">
         <thead>
           <tr><th>Header</th><th>值</th></tr>
@@ -276,18 +279,18 @@ function formatTime(ts) {
     <template v-if="history.length">
       <h4 class="tool-subtitle">
         历史记录
-        <button class="tool-btn-ghost" style="padding: 0.1rem 0.5rem; font-size: 0.72rem; margin-left: 0.5rem" @click="clearHistory">清空</button>
+        <button class="tool-btn-ghost tool-btn-small" @click="clearHistory">清空</button>
       </h4>
       <div class="tool-kv">
-        <div v-for="(item, i) in history" :key="i" class="tool-kv-row" style="cursor: pointer" @click="restore(item)">
+        <button v-for="(item, i) in history" :key="i" class="tool-kv-row tool-history" @click="restore(item)">
           <span class="tool-kv-key" style="width: 5rem; font-family: ui-monospace, monospace; font-weight: 700" :style="{ color: statusColor(200) }">{{ item.method }}</span>
           <span class="tool-kv-value tool-input-mono" style="font-size: 0.8rem">{{ item.url }}</span>
           <span class="tool-tip" style="flex-shrink: 0">{{ formatTime(item.ts) }}</span>
-        </div>
+        </button>
       </div>
     </template>
 
-    <p class="tool-tip">提示：受浏览器安全限制，跨域请求需要目标接口开启 CORS；Cookie 等凭据默认不随跨域请求发送。</p>
-    <div v-if="copied" class="tool-copied">已复制到剪贴板</div>
+    <p class="tool-tip">请求由浏览器直接发送，跨域访问需要目标接口允许 CORS。浏览器会在本地保留最近 20 条请求的地址和方法，可在历史记录中清空。</p>
+    <div v-if="copied" class="tool-copied" role="status">已复制到剪贴板</div>
   </div>
 </template>
