@@ -2,12 +2,7 @@
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 20 } })
 
 const paths = {
-  photo: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 17l5-5 5 5 3-3 5 5M17 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
-  upload: 'M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
-  download: 'M12 3v13m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
-  lock: 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM12 14v3',
-  trash: 'M3 6h18M9 6V3h6v3M5 6l1.2 15h11.6L19 6M10 10v7m4-7v7',
-  edit: 'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',
+  camera: 'M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   chevron: 'm9 5 7 7-7 7',
   music: 'M9 18V5l12-2v13M9 18a3 2.6 0 1 1-6 0 3 2.6 0 0 1 6 0Zm12-2a3 2.6 0 1 1-6 0 3 2.6 0 0 1 6 0Z',
   volume: 'M3 9h4l5-4v14l-5-4H3zM15.5 9a4.2 4.2 0 0 1 0 6M18.5 5.8a8.5 8.5 0 0 1 0 12.4',

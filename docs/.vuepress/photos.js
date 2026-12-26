@@ -21,10 +21,10 @@ export async function preparePhotos(app) {
         .resize(size, size, { fit: 'inside', withoutEnlargement: true })
         .webp({ quality }).toFile(join(dest, key + i + '.webp'))
       const { width, height } = await resize(2400, 85, 'full')
-      await resize(800, 78, 'thumb')
+      const { width: thumbWidth } = await resize(800, 78, 'thumb')
       imports.push(`import full${i} from './album/full${i}.webp?no-inline'`,
         `import thumb${i} from './album/thumb${i}.webp?no-inline'`)
-      const meta = { id: name, title: parse(name).name, width, height }
+      const meta = { id: name, title: parse(name).name, width, height, thumbWidth }
       photos.push(`{ ...${JSON.stringify(meta)}, src: full${i}, thumb: thumb${i} }`)
     } catch (error) {
       console.warn(`[照片墙] 已跳过 ${name}，${error.message}`)
