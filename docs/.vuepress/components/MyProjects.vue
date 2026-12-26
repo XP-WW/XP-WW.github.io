@@ -4,11 +4,11 @@ import SiteIcon from './SiteIcon.vue'
 
 defineProps({ featured: Boolean })
 
-// 两个 GitHub 仓库用于发布版本与文档。首页展示列表前两项。
+// repo 指向公开发行仓库。首页展示列表前三项。
 const projects = [
   {
     name: 'MiseDesk',
-    summary: '用中文桌面界面管理 mise，按项目切换 Node.js、Java 等工具的版本。',
+    summary: '用中文界面管理 mise，按项目切换 Node.js、Java 等工具的版本。',
     details: '用中文桌面界面管理 mise，安装 Node.js、Java、Python 等开发工具，按项目切换版本。支持导入已有环境和诊断配置问题。',
     tags: ['开发工具', '桌面应用', '跨平台'],
     link: 'https://mise.xpww.cn/',
@@ -21,7 +21,7 @@ const projects = [
   },
   {
     name: '谁是卧底',
-    summary: '4–12 人面对面玩的聚会游戏。手机连上同一 Wi-Fi，扫码就能领词。',
+    summary: '4–12 人面对面玩，手机连上同一 Wi‑Fi，扫码就能领词。',
     details: '电脑开房，手机连上同一 Wi-Fi 扫码加入。4–12 人面对面描述、投票，系统负责私密发词和判胜，掉线也能重新加入。',
     tags: ['聚会游戏', '局域网', 'Web'],
     link: 'https://spy.xpww.cn/',
@@ -31,6 +31,19 @@ const projects = [
     thumbnail: '/projects/spy-thumb.webp',
     alt: '谁是卧底的创建房间和角色选择界面',
     tint: '#ffc642',
+  },
+  {
+    name: '心动游乐场',
+    summary: '12 款像素风双人小游戏，两个人用一台电脑，离线也能玩。',
+    details: 'Heartcade 收录了 12 款像素风双人小游戏。两个人共用一台电脑，轮流画画猜词，或一起控制两只猫接星星。无需注册，离线也能玩。',
+    tags: ['双人同屏', '像素风', '桌面应用'],
+    link: 'https://heartcade.xpww.cn/',
+    repo: 'https://github.com/XP-WW/heartcade-releases',
+    icon: '/projects/heartcade.png',
+    preview: '/projects/heartcade-preview.webp',
+    thumbnail: '/projects/heartcade-thumb.webp',
+    alt: '心动游乐场的游戏大厅、星夜心语推荐和双人游戏列表',
+    tint: '#f78ab9',
   },
 ]
 
@@ -47,11 +60,11 @@ function preview(project) {
   <div>
     <header v-if="!featured" class="page-heading">
       <h1>我的项目</h1>
-      <p>给自己写开发工具，也给朋友们做聚会游戏。</p>
+      <p>给自己写开发工具，也做能和朋友一起玩的游戏。</p>
     </header>
     <div class="projects" :class="{ featured }">
       <article
-        v-for="project in featured ? projects.slice(0, 2) : projects"
+        v-for="project in featured ? projects.slice(0, 3) : projects"
         :key="project.name"
         class="project panel"
         :style="{ '--tint': project.tint }"
@@ -95,7 +108,7 @@ function preview(project) {
 <style scoped lang="scss">
 .projects {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--card-gap);
 }
 
@@ -204,7 +217,10 @@ function preview(project) {
 }
 
 .featured {
+  grid-auto-rows: 1fr;
+
   .project {
+    container: featured-project / inline-size;
     background: linear-gradient(104deg, var(--vp-c-bg-elv) 42%, var(--wash));
     transition: box-shadow .2s, transform .2s, border-color .2s;
 
@@ -272,6 +288,22 @@ dialog {
   }
 }
 
+@media (min-width: 1100px) {
+  .projects:not(.featured) {
+    .preview img { height: min(15vw, 255px); }
+    .project-info { padding: clamp(18px, 1.65vw, 26px); }
+  }
+}
+
+@media (min-width: 780px) and (max-width: 1099px) {
+  .projects:not(.featured) {
+    grid-template-columns: minmax(0, 1fr);
+    .project { flex-direction: row; }
+    .preview { width: 43%; padding: 3%; }
+    .preview img { width: 100%; height: auto; max-width: 100%; }
+  }
+}
+
 @media (max-width: 900px) {
   .projects { grid-template-columns: minmax(0, 1fr); }
   .project-info { padding: 22px; }
@@ -281,16 +313,30 @@ dialog {
 
 @media (max-width: 560px) {
   .project-info { padding: 18px; }
+  .project-logo { width: 36px; height: 36px; }
+  .tags { gap: 5px; }
+  .tags span { padding: 3px 6px; font-size: .7rem; }
+}
+
+@container featured-project (max-width: 400px) {
   .featured .project-info {
-    width: 67%;
-    padding: 18px 0 18px 18px;
+    width: 69%;
+    padding: 18px 0 18px 16px;
     gap: 10px;
     p { font-size: .85rem; }
   }
   .featured .project-name { font-size: 1.1rem; gap: 8px; }
   .project-logo { width: 36px; height: 36px; }
-  .thumbnail { width: 61%; left: 72%; top: 24%; }
+  .thumbnail { width: 65%; left: 74%; top: 24%; }
   .tags { gap: 5px; }
   .tags span { padding: 3px 6px; font-size: .7rem; }
+}
+
+@container featured-project (max-width: 295px) {
+  .featured .project-info { width: 73%; padding-left: 13px; }
+  .featured .project-name { font-size: 1.03rem; }
+  .tags { gap: 4px; }
+  .tags span { padding-inline: 4px; }
+  .thumbnail { left: 78%; width: 76%; }
 }
 </style>

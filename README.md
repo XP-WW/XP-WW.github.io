@@ -35,7 +35,7 @@ docs/
 
 ## 维护首页
 
-- 首页和项目页共用 `components/MyProjects.vue` 的项目列表，前两项会在首页展示。官网使用 `link`，GitHub 发布仓库使用 `repo`。截图放在 `public/projects/` 下，`preview` 用于大图，`thumbnail` 用于首页缩略图。
+- 首页和项目页共用 `components/MyProjects.vue` 的项目列表，前三项会在首页展示。官网使用 `link`，GitHub 发布仓库使用 `repo`。截图放在 `public/projects/` 下，`preview` 用于大图，`thumbnail` 用于首页缩略图。
 - 首页优先展示最近收藏的四个工具，空位按 `components/ToolBox.vue` 中的顺序补齐。每项的 `key` 对应 `docs/tools/<key>.md`，`aliases` 用来补充搜索关键词。收藏只在当前浏览器的 `VUEPRESS_TOOL_FAVORITES` 中保存工具标识。
 - 开发导航的文档清单在 `data/links.js` 中的 `docs` 数组，`shortcuts` 指定首页的六个入口。图标在 `public/links/`，来源与许可见 [Devicon 授权文件](docs/.vuepress/public/links/LICENSE.txt)。全站搜索会同时索引文档说明和动态记录。
 - 首页有文章时会显示文章列表的前三篇。个人简介和签名在 `docs/intro.md`，技术栈在 `components/AboutMe.vue`。

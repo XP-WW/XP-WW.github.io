@@ -26,5 +26,6 @@ Use case: lighting-weather. Edit the attached panoramic pixel art illustration. 
 
 - [MiseDesk 环境总览](https://github.com/XP-WW/mise-desk/blob/main/docs/overview.png) 对应 `public/projects/mise-preview.webp`。
 - [谁是卧底桌面界面](https://github.com/XP-WW/spy/blob/main/assets/shot-desktop.png) 对应 `public/projects/spy-preview.webp`。
+- 心动游乐场的[大厅截图](https://heartcade.xpww.cn/lobby.webp)和[应用图标](https://heartcade.xpww.cn/icon.png)分别对应 `public/projects/heartcade-preview.webp` 和 `public/projects/heartcade.png`。
 
-上面两张图保留原始分辨率，首页使用各自 700 像素宽的 `*-thumb.webp` 缩略图。浏览器不需要请求 GitHub 就能显示它们。
+首页使用各自 700 像素宽的 `*-thumb.webp` 缩略图。所有项目素材随博客一同发布。
