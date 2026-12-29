@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue'
+import SpyDemo from './SpyDemo.vue'
 import SiteIcon from './SiteIcon.vue'
 
 defineProps({ featured: Boolean })
@@ -21,6 +22,7 @@ const projects = [
   },
   {
     name: '谁是卧底',
+    demo: true,
     summary: '4–12 人面对面玩，手机连上同一 Wi‑Fi，扫码就能领词。',
     details: '电脑开房，手机连上同一 Wi-Fi 扫码加入。4–12 人面对面描述、投票，系统负责私密发词和判胜，掉线也能重新加入。',
     tags: ['聚会游戏', '局域网', 'Web'],
@@ -49,6 +51,13 @@ const projects = [
 
 const previewDialog = ref(null)
 const active = ref(null)
+const demo = ref(null)
+
+function playSpy() {
+  demo.value.open()
+}
+
+defineExpose({ playSpy })
 
 function preview(project) {
   active.value = project
@@ -64,25 +73,31 @@ function preview(project) {
     </header>
     <div class="projects" :class="{ featured }">
       <article
-        v-for="project in featured ? projects.slice(0, 3) : projects"
+        v-for="(project, index) in featured ? projects.slice(0, 3) : projects"
         :key="project.name"
         class="project panel"
         :style="{ '--tint': project.tint }"
       >
         <button v-if="!featured" type="button" class="preview" :aria-label="'放大查看' + project.name + '截图'" @click="preview(project)">
-          <img :src="project.preview" :alt="project.alt" />
+          <img :src="project.preview" :alt="project.alt" :loading="index ? 'lazy' : 'eager'" decoding="async" />
           <SiteIcon name="zoom" />
         </button>
         <div class="project-info">
           <component :is="featured ? 'h3' : 'h2'" class="project-name">
-            <img class="project-logo" :src="project.icon" alt="" width="42" height="42" />
+            <img class="project-logo" :src="project.icon" alt="" width="42" height="42"
+              :loading="featured || index ? 'lazy' : 'eager'" decoding="async" fetchpriority="low" />
             <a :href="project.link" target="_blank" rel="noopener noreferrer">
               {{ project.name }} <SiteIcon name="external" :size="17" />
             </a>
           </component>
           <p>{{ featured ? project.summary : project.details }}</p>
           <div class="tags">
-            <span v-for="tag in project.tags" :key="tag">{{ tag }}</span>
+            <button v-if="project.demo" type="button" class="try-demo" aria-haspopup="dialog" @click="playSpy">
+              <SiteIcon name="play" :size="14" />试玩一局
+            </button>
+            <template v-if="!featured || !project.demo">
+              <span v-for="tag in project.tags" :key="tag">{{ tag }}</span>
+            </template>
           </div>
           <div v-if="!featured" class="actions">
             <a class="site-button primary" :href="project.link" target="_blank" rel="noopener noreferrer">
@@ -93,15 +108,17 @@ function preview(project) {
             </a>
           </div>
         </div>
-        <img v-if="featured" class="thumbnail" :src="project.thumbnail || project.preview" alt="" />
+        <img v-if="featured" class="thumbnail" :src="project.thumbnail || project.preview" alt=""
+          loading="lazy" decoding="async" fetchpriority="low" />
       </article>
     </div>
-    <dialog v-if="!featured" ref="previewDialog" :aria-label="active?.alt" @click.self="previewDialog.close()">
+    <dialog v-if="!featured" ref="previewDialog" class="preview-dialog" :aria-label="active?.alt" @click.self="previewDialog.close()">
       <img v-if="active" :src="active.preview" :alt="active.alt" />
       <button type="button" autofocus aria-label="关闭大图" @click="previewDialog.close()">
         <SiteIcon name="close" />
       </button>
     </dialog>
+    <SpyDemo ref="demo" />
   </div>
 </template>
 
@@ -167,6 +184,7 @@ function preview(project) {
 
 .tags {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   margin-top: auto;
   gap: 7px;
@@ -254,6 +272,23 @@ function preview(project) {
   }
 }
 
+.try-demo {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  color: #593609;
+  background: #ffda78;
+  cursor: pointer;
+  font-size: .82rem;
+  font-weight: 600;
+  &:hover { background: #ffc642; }
+}
+
 .thumbnail {
   position: absolute;
   width: 51%;
@@ -264,7 +299,7 @@ function preview(project) {
   box-shadow: 0 5px 22px rgb(40 50 86 / 15%);
 }
 
-dialog {
+.preview-dialog {
   position: fixed;
   max-width: 96vw;
   padding: 0;

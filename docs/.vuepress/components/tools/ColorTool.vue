@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useCopy } from './useCopy.js'
 
 const { copied, copy } = useCopy()
@@ -96,6 +97,16 @@ const shades = computed(() => {
 const preview = computed(() => (rgbValue.value ? `#${hex.value.trim().replace(/^#/, '')}` : 'transparent'))
 
 const PRESETS = ['#3eaf7c', '#2196f3', '#f26d6d', '#fb923c', '#a371f7', '#14b8a6', '#e91e63', '#f2c94c']
+
+// 静态页面没有查询参数，挂载后再应用湖景色卡及分享链接的颜色。
+const route = useRoute()
+onMounted(() => {
+  watch(() => route.query.hex, value => {
+    if (typeof value !== 'string' || !/^[a-f\d]{6}$/i.test(value)) return
+    hex.value = '#' + value
+    syncFromHex()
+  }, { immediate: true })
+})
 </script>
 
 <template>

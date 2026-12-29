@@ -1,5 +1,6 @@
 <script setup>
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter, withoutScrollRestoration } from 'vuepress/client'
 import photos from '@temp/photos.js'
 import SiteIcon from './SiteIcon.vue'
 import PhotoPublisher from './PhotoPublisher.vue'
@@ -10,6 +11,13 @@ const strip = ref(null)
 const index = ref(-1)
 const current = computed(() => photos[index.value])
 const multiple = photos.length > 1
+const route = useRoute()
+const router = useRouter()
+const missing = ref(false)
+const copied = ref(false)
+const manualLink = ref('')
+const linkField = ref(null)
+let copyTimer
 
 function editCaption() {
   const item = current.value
@@ -17,11 +25,62 @@ function editCaption() {
   publisher.value.edit(item)
 }
 
-async function view(i) {
-  index.value = (i + photos.length) % photos.length
-  if (!viewer.value.open) viewer.value.showModal()
-  await nextTick()
-  strip.value?.children[index.value]?.scrollIntoView({ block: 'nearest', inline: 'center' })
+// 用文件名定位，后续新增照片不会改变已分享的链接。切图不占用浏览历史。
+function setPhoto(id) {
+  router.replace(withoutScrollRestoration({
+    path: route.path,
+    query: { ...route.query, photo: id },
+    hash: route.hash,
+  }))
+}
+
+function view(i) {
+  const photo = photos[(i + photos.length) % photos.length]
+  if (photo !== current.value) setPhoto(photo.id)
+}
+
+function onClose() {
+  if (current.value && viewer.value?.open === false) setPhoto(undefined)
+}
+
+onMounted(() => {
+  watch(() => route.query.photo, async id => {
+    clearTimeout(copyTimer)
+    copied.value = false
+    manualLink.value = ''
+    index.value = photos.findIndex(photo => photo.id === id)
+    missing.value = id !== undefined && !current.value
+    if (!current.value) {
+      viewer.value?.close()
+      return
+    }
+    if (!viewer.value.open) viewer.value.showModal()
+    await nextTick()
+    strip.value?.children[index.value]?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, { immediate: true })
+})
+onUnmounted(() => clearTimeout(copyTimer))
+
+async function copyLink() {
+  const photo = current.value
+  // 只分享公开照片，丢弃当前地址里的管理入口和其他参数。
+  const url = new URL(location.pathname, location.origin)
+  url.searchParams.set('photo', photo.id)
+  clearTimeout(copyTimer)
+  try {
+    await navigator.clipboard.writeText(url.href)
+    if (current.value !== photo || !viewer.value?.open) return
+    manualLink.value = ''
+    copied.value = true
+    copyTimer = setTimeout(() => { copied.value = false }, 2000)
+  } catch {
+    if (current.value !== photo || !viewer.value?.open) return
+    copied.value = false
+    manualLink.value = url.href
+    await nextTick()
+    linkField.value?.focus()
+    linkField.value?.select()
+  }
 }
 
 let origin = null
@@ -37,6 +96,7 @@ function swipe(event) {
 <template>
   <PhotoPublisher ref="publisher" />
   <div class="wall">
+    <p v-if="missing" class="missing" role="status">没有找到这张照片，可能已改名或移除。</p>
     <header v-if="!photos.length" class="cover">
       <div class="intro">
         <span><SiteIcon name="camera" :size="19" /> 苏禾的相册</span>
@@ -69,9 +129,13 @@ function swipe(event) {
         </button>
       </div>
 
-      <dialog ref="viewer" class="viewer" aria-label="查看照片" @close="index = -1"
+      <dialog ref="viewer" class="viewer" aria-label="查看照片" @close="onClose"
         @keydown.left.prevent="view(index - 1)" @keydown.right.prevent="view(index + 1)">
         <div class="bar">
+          <button class="share" type="button" @click="copyLink">
+            <SiteIcon :name="copied ? 'check' : 'copy'" :size="16" />
+            <span aria-live="polite">{{ copied ? '已复制' : '复制链接' }}</span>
+          </button>
           <span v-if="current" class="counter">{{ index + 1 }} / {{ photos.length }}</span>
           <button class="dismiss" type="button" aria-label="关闭大图" autofocus @click="viewer.close()">
             <SiteIcon name="close" :size="24" />
@@ -94,6 +158,11 @@ function swipe(event) {
             <button v-if="publisher?.ready" type="button" class="edit" @click="editCaption">
               {{ current.description ? '编辑描述' : '添加描述' }}
             </button>
+            <label v-if="manualLink" class="manual-link">
+              请手动复制照片链接
+              <input ref="linkField" :value="manualLink" readonly @click="$event.target.select()"
+                @keydown.left.stop @keydown.right.stop />
+            </label>
             <div v-if="multiple" ref="strip" class="strip">
               <button v-for="(photo, i) in photos" :key="photo.id" type="button"
                 :aria-label="'跳转到' + photo.title" :aria-current="index === i ? 'true' : undefined" @click="view(i)">
@@ -112,6 +181,7 @@ function swipe(event) {
   button { border: none; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer; }
   button:focus-visible { outline: 3px solid var(--vp-c-accent); outline-offset: 3px; }
 }
+.missing { color: var(--vp-c-text-subtle); text-align: center; }
 
 .cover {
   --paper: #e1f4ff;
@@ -248,6 +318,16 @@ function swipe(event) {
     &:hover { background: #41506a; }
   }
   .dismiss, .next { right: 2vw; }
+  .bar .share {
+    left: 2vw;
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    width: auto;
+    padding: 0 12px;
+    border-radius: 24px;
+    font-size: .86rem;
+  }
   .previous { left: 2vw; transform: rotate(180deg); }
   .stage {
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -270,6 +350,26 @@ function swipe(event) {
     }
     .edit { color: #adcbff; font-size: .88rem; padding: 8px 14px; }
     .edit:hover { text-decoration: underline; }
+  }
+}
+
+.manual-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(92%, 32rem);
+  margin: 10px auto 0;
+  color: #d4dce9;
+  font-size: .85rem;
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #ffffff40;
+    background: #192333;
+    color: white;
+    font-size: 16px;
   }
 }
 

@@ -1,11 +1,8 @@
-<script>
-// 禁用本地存储时，收藏仍可在本次站内导航中使用。
-let temporaryFavorites = null
-</script>
-
 <script setup>
-import { computed, defineComponent, h, nextTick, onMounted, ref } from 'vue'
+import { computed, defineComponent, h, nextTick, ref } from 'vue'
 import { RouteLink } from 'vuepress/client'
+import { tools } from '../data/tools.js'
+import { useFavorites } from './useFavorites.js'
 import BrowseFilters from './BrowseFilters.vue'
 import SiteIcon from './SiteIcon.vue'
 
@@ -40,6 +37,7 @@ const C = (cx, cy, r) => ({ t: 'circle', a: { cx, cy, r } })
 const StarIcon = svg([P('m12 2 3.1 6.3 7 1-5.1 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5.1-5 7-1Z')])
 
 const icons = {
+  pixel: svg([P('M3 13V3h18v18H3v-8Zm0 4h4v-4h4v3h3V9h4v4h3'), P('M7 7h2v2H7z')]),
   json: svg([
     P('M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1'),
     P('M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1'),
@@ -79,56 +77,17 @@ const icons = {
   http: svg([P('M22 2 11 13'), P('M22 2 15 22l-4-9-9-4Z')]),
 }
 
-
-const tools = [
-  { key: 'json', name: 'JSON 格式化', desc: '美化、压缩与校验', category: '开发调试', color: '#2671ee', aliases: '按键排序' },
-  { key: 'time', name: '时间戳转换', desc: '时间戳与日期互转', category: '计算生成', color: '#8d54d6', aliases: 'unix 秒 毫秒' },
-  { key: 'base64', name: 'Base64 编解码', desc: '文本、图片与文件转换', category: '编码解码', color: '#059c81', aliases: 'URL 安全格式' },
-  { key: 'color', name: '颜色转换', desc: 'HEX、RGB、HSL 互转', category: '设计文本', color: '#ed8137', aliases: '色阶 取色' },
-  { key: 'http', name: 'API 请求调试', desc: '发送请求与查看响应', category: '开发调试', color: '#1396cb', aliases: '接口测试 Postman GET POST 参数 请求头 Body' },
-  { key: 'jwt', name: 'Token 解析', desc: 'JWT 解析与签名校验', category: '开发调试', color: '#e39310', aliases: 'HS256 HS384 HS512' },
-  { key: 'regex', name: '正则测试', desc: '高亮匹配与替换测试', category: '开发调试', color: '#9c64d6', aliases: '正则表达式 捕获组' },
-  { key: 'url', name: 'URL 编解码', desc: '网址编码与参数解析', category: '编码解码', color: '#167fb7', aliases: '查询参数 URI' },
-  { key: 'unicode', name: 'Unicode 转义', desc: '中文转义与码点查询', category: '编码解码', color: '#3269ef', aliases: 'UTF-8 字符' },
-  { key: 'hash', name: '哈希计算', desc: 'MD5 与 SHA 系列摘要', category: '计算生成', color: '#c35582', aliases: 'SHA-1 SHA-256 SHA-384 SHA-512' },
-  { key: 'base', name: '进制转换', desc: '二、八、十、十六进制', category: '计算生成', color: '#098a89', aliases: '大数 BigInt' },
-  { key: 'uuid', name: 'UUID / 密码', desc: '批量生成与强度评估', category: '计算生成', color: '#4b69c7', aliases: '随机密码' },
-  { key: 'case', name: '命名风格', desc: '驼峰、下划线等互转', category: '设计文本', color: '#ba6c36', aliases: '短横线 常量 帕斯卡 大小写' },
-]
-
 const categories = ['全部', '已收藏', ...new Set(tools.map((tool) => tool.category))]
 const current = ref('全部')
 const keyword = ref('')
 const grid = ref(null)
 const resetButton = ref(null)
-const storageKey = 'VUEPRESS_TOOL_FAVORITES'
-const favorites = ref([])
-const temporary = ref(false)
+const { favorites, temporary, toggle } = useFavorites('VUEPRESS_TOOL_FAVORITES', tools)
 const emptyFavorites = computed(() => current.value === '已收藏' && !favorites.value.length)
-
-onMounted(() => {
-  try {
-    temporary.value = temporaryFavorites !== null
-    const saved = temporaryFavorites ?? JSON.parse(localStorage.getItem(storageKey) || '[]')
-    if (Array.isArray(saved)) {
-      favorites.value = [...new Set(saved)].filter((key) => tools.some((tool) => tool.key === key))
-    }
-  } catch {
-    // 初次访问、存储不可用或内容损坏时使用默认推荐。
-  }
-})
 
 async function toggleFavorite(key, index, event) {
   const button = event.currentTarget
-  const before = favorites.value
-  favorites.value = before.includes(key) ? before.filter((item) => item !== key) : [key, ...before]
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(favorites.value))
-    temporaryFavorites = null
-  } catch {
-    temporaryFavorites = favorites.value
-  }
-  temporary.value = temporaryFavorites !== null
+  toggle(key)
 
   // 取消收藏后卡片可能从当前列表消失，让键盘焦点停在相邻星标。
   if (button !== document.activeElement) return
@@ -148,9 +107,9 @@ const results = computed(() => {
   }
   const terms = keyword.value.toLowerCase().trim().split(/\s+/)
   const source = current.value === '已收藏' ? saved : tools
-  return source.filter(({ key, name, category, desc, aliases }) => {
+  return source.filter(({ name, category, desc, keywords }) => {
     if (current.value !== '全部' && current.value !== '已收藏' && category !== current.value) return false
-    const text = [key, name, category, desc, aliases].join(' ').toLowerCase()
+    const text = [name, desc, keywords].join(' ').toLowerCase()
     return terms.every((term) => text.includes(term))
   })
 })
@@ -171,7 +130,7 @@ const results = computed(() => {
 
     <div ref="grid" class="tool-grid">
       <div v-for="(tool, index) in results" :key="tool.key" class="tool-card panel">
-        <RouteLink :to="'/tools/' + tool.key + '.html'" class="tool-link">
+        <RouteLink :to="tool.path" class="tool-link">
           <span class="tile" :style="{ '--tile-color': tool.color }">
             <component :is="icons[tool.key]" />
           </span>

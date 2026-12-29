@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<script>
+'use strict'
+
+// 此函数作为 Worker 的固定前缀。代码只在 Worker 里解析，日志按纯文本回传。
+function installConsole() {
+  const send = self.postMessage.bind(self)
+  delete DedicatedWorkerGlobalScope.prototype.postMessage
+  for (const name of ['Worker', 'SharedWorker', 'importScripts', 'fetch', 'XMLHttpRequest', 'WebSocket', 'WebTransport']) {
+    Object.defineProperty(self, name, { value: undefined })
+  }
+
+  let remaining = 4096
+  let lines = 0
+  function format(value) {
+    if (value instanceof Error) return String(value)
+    if (value && typeof value === 'object') {
+      try { return JSON.stringify(value) } catch { return '[无法序列化的对象]' }
+    }
+    return String(value)
+  }
+
+  function log(...args) {
+    if (remaining <= 0 || lines >= 80) return
+    const text = args.map(format).join(' ')
+    send(text.slice(0, remaining))
+    remaining -= text.length + 1
+    lines++
+    if (remaining <= 0 || lines === 80) send('… 已达到输出上限')
+  }
+  self.console = { log, info: log, warn: log, error: log, debug: log }
+  return () => send(null)
+}
+
+addEventListener('message', function start(event) {
+  if (event.source !== parent || event.data?.type !== 'run-js') return
+  const code = event.data.code
+  if (typeof code !== 'string' || code.length > 8192) return
+  removeEventListener('message', start)
+
+  const lines = []
+  let worker, url, timer
+  function dispose() {
+    clearTimeout(timer)
+    worker?.terminate()
+    if (url) URL.revokeObjectURL(url)
+  }
+
+  function finish(error = '') {
+    dispose()
+    parent.postMessage({
+      type: 'js-result',
+      output: lines.join('\n').slice(0, 4200),
+      error: error.slice(0, 500),
+    }, event.origin === 'null' ? '*' : event.origin)
+  }
+
+  addEventListener('pagehide', dispose, { once: true })
+  try {
+    // 对用户脚本使用独立的词法作用域，Worker 的 CSP 继承自这个不透明来源的页面。
+    const prefix = "'use strict';\nconst finishExample = (" + installConsole.toString() + ")();\n{\n"
+    const script = new Blob([prefix, code, '\n}\nfinishExample()'], { type: 'text/javascript' })
+    url = URL.createObjectURL(script)
+    worker = new Worker(url)
+    worker.onmessage = ({ data }) => {
+      if (data === null) finish()
+      else if (typeof data === 'string' && lines.length < 81) lines.push(data.slice(0, 4096))
+    }
+    worker.onerror = (e) => {
+      e.preventDefault()
+      const row = e.lineno - (prefix.split('\n').length - 1)
+      finish((row > 0 ? '第 ' + row + ' 行，' : '') + (e.message || '执行出错，请检查语法。'))
+    }
+    timer = setTimeout(() => finish('运行超过 2 秒，已停止。请检查循环条件。'), 2000)
+  } catch {
+    finish('浏览器无法启动隔离环境，本次代码未运行。')
+  }
+})
+</script>

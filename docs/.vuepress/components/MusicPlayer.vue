@@ -1,9 +1,11 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
+import { focusKey } from './focusTimer.js'
 import playlist from '../music/playlist.js'
 import SiteIcon from './SiteIcon.vue'
 
 const STORAGE_KEY = 'VUEPRESS_MUSIC_PLAYER'
+const focus = inject(focusKey)
 const modes = {
   all: { label: '列表循环', next: 'one' },
   one: { label: '单曲循环', next: 'none' },
@@ -59,10 +61,16 @@ onMounted(() => {
     // 忽略损坏的旧记录。
   }
   applySound()
+  // 湖畔专注与顶栏共享同一个 audio、播放位置和音量。
+  focus.player = {
+    track, playing, waiting, sound, error, toggle, play, pause: () => audioEl.value.pause(),
+    toggleMute, setVolume,
+  }
   window.addEventListener('pagehide', save)
 })
 
 onBeforeUnmount(() => {
+  focus.player = null
   clearTimeout(hintTimer)
   window.removeEventListener('pagehide', save)
   audioEl.value?.pause()

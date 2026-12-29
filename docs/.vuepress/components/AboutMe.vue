@@ -31,6 +31,7 @@ const skills = [
         <nav aria-label="站内链接">
           <RouteLink class="text-link" to="/projects.html">我的项目 <SiteIcon name="arrow" :size="16" /></RouteLink>
           <RouteLink class="text-link" to="/tools.html">常用工具 <SiteIcon name="arrow" :size="16" /></RouteLink>
+          <RouteLink class="text-link" to="/footprints.html">数字足迹 <SiteIcon name="arrow" :size="16" /></RouteLink>
         </nav>
       </section>
       <section>

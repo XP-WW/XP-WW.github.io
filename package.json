@@ -5,6 +5,8 @@
   "description": "程序员苏禾的个人博客（VuePress 2）",
   "type": "module",
   "scripts": {
+    "test": "node --test",
+    "docs:check": "node scripts/check-dist.mjs",
     "docs:dev": "vuepress dev docs",
     "docs:build": "vuepress build docs",
     "docs:clean-dev": "vuepress dev docs --clean-cache",
@@ -13,6 +15,7 @@
   "devDependencies": {
     "@vuepress/bundler-vite": "^2.0.0-rc.33",
     "@vuepress/plugin-slimsearch": "^2.0.0-rc.144",
+    "cheerio": "^1.2.0",
     "sass-embedded": "^1.109.0",
     "sharp": "^0.34.5",
     "vue": "^3.5.48",

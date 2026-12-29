@@ -63,7 +63,7 @@
   }
 
   .vp-nav-links {
-    gap: clamp(1rem, 2.1vw, 2.5rem);
+    gap: clamp(1rem, 1.65vw, 2rem);
     font-size: 1rem;
   }
 
@@ -91,6 +91,7 @@
 
   .vp-navbar-end {
     gap: 7px;
+    padding-left: 12px;
     > * { margin: 0 !important; }
   }
 
@@ -133,7 +134,7 @@
     letter-spacing: normal;
   }
 
-  @media (max-width: 1100px) {
+  @media (max-width: 1160px) {
     .vp-nav-links { gap: 14px; font-size: .94rem; }
     .vp-search-placeholder { margin-right: 8px; }
     .vp-search-key-hints { display: none; }
@@ -141,6 +142,7 @@
   }
 
   @media (max-width: 959px) {
+    .vp-navbar-end { padding-left: 6px; }
     .vp-search-button {
       padding: 6px;
       border: 0;
@@ -153,8 +155,9 @@
     .vp-navbar-center { flex: 0; }
   }
 
-  @media (min-width: 720px) and (max-width: 800px) {
+  @media (min-width: 720px) and (max-width: 905px) {
     .vp-nav-links { gap: 9px; font-size: .9rem; }
+    .vp-site-name.hide-in-pad { display: none !important; }
   }
 
   @media (max-width: 359px) {
@@ -284,6 +287,26 @@
     }
   }
 }
+
+.vp-blog-main .vp-article-item,
+.vp-blog-info-wrapper :is(.vp-blogger-info, .vp-blog-infos) {
+  border: 1px solid var(--vp-c-border);
+  border-radius: 18px;
+  box-shadow: var(--panel-shadow);
+}
+.vp-blog-main {
+  .vp-article-cover {
+    display: block;
+    aspect-ratio: 3;
+    object-fit: cover;
+    object-position: center 47%;
+    border-radius: 17px 17px 0 0;
+    margin-bottom: 1.25rem;
+  }
+  .vp-article-title { font-size: clamp(1.15rem, 2vw, 1.48rem); font-weight: 650; }
+  .vp-article-excerpt { color: var(--vp-c-text-mute); }
+}
+.vp-blogger .vp-blogger-avatar { border-radius: 50%; }
 
 // 联想词占用表单第二行，让首条搜索结果始终可见。
 .vp-search-modal {

@@ -2,6 +2,16 @@
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 20 } })
 
 const paths = {
+  bookmark: 'M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1Z',
+  timer: 'M21 14a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM10 1h4m-2 4V1m6.4 6.6L21 5m-9 9 3-4',
+  fullscreen: 'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5',
+  minimize: 'M3 9h5V4m8 0v5h5M3 15h5v5m8 0v-5h5',
+  adjust: 'M4 5h6m4 0h6M4 12h11m4 0h1M4 19h2m4 0h10M14 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm5 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm-9 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
+  reset: 'M3 4v6h6M3.3 10A9 9 0 1 1 5 18',
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M19 5l-1.4 1.4M6.4 17.6L5 19',
+  moon: 'M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z',
+  pause: 'M8.5 5v14m7-14v14',
+  play: 'M6 4.5v15L19 12z',
   upload: 'M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
   camera: 'M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   chevron: 'm9 5 7 7-7 7',
