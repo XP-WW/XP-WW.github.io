@@ -3,6 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouteLink } from 'vuepress/client'
 import { useDarkMode } from 'vuepress-theme-hope/client'
 import LakeLights from './LakeLights.vue'
+import LakeWeather from './LakeWeather.vue'
+import LakeWeatherPicker from './LakeWeatherPicker.vue'
+import { useLakeScenery } from './useLakeScenery.js'
 import SiteIcon from './SiteIcon.vue'
 
 const emit = defineEmits(['play'])
@@ -11,7 +14,7 @@ const banner = ref(null)
 const cat = ref(null)
 const card = ref(null)
 const visible = ref(true)
-const paused = ref(false)
+const { paused, toggleMotion, weather, selectWeather } = useLakeScenery()
 const clock = ref('')
 const open = ref(false)
 const index = ref(0)
@@ -38,15 +41,9 @@ function closeOutside(event) {
   }
 }
 
-function toggleMotion() {
-  paused.value = !paused.value
-  try { localStorage.setItem('SUHE_LAKE_PAUSED', String(paused.value)) } catch { /* 仅本次有效 */ }
-}
-
 let observer
 let timer
 onMounted(() => {
-  try { paused.value = localStorage.getItem('SUHE_LAKE_PAUSED') === 'true' } catch { /* 使用默认值 */ }
   const time = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   function tick() {
     clock.value = time.format(new Date())
@@ -68,6 +65,7 @@ onBeforeUnmount(() => {
 
 <template>
   <header ref="banner" class="welcome" :class="{ still: paused || !visible, exploring: open }">
+    <LakeWeather v-if="weather !== 'clear'" :weather="weather" :still="paused || !visible" />
     <div class="welcome-copy">
       <div class="where"><SiteIcon name="pin" :size="16" />成都 <time>{{ clock }}</time></div>
       <h1>你好，我是<span>苏禾</span><svg class="twinkle" viewBox="0 0 24 24" aria-hidden="true">
@@ -89,6 +87,7 @@ onBeforeUnmount(() => {
       <RouteLink to="/focus.html" class="focus-link" aria-label="湖畔专注">
         <SiteIcon name="timer" :size="17" /><span>湖畔</span>专注
       </RouteLink>
+      <LakeWeatherPicker :weather="weather" @select="selectWeather" />
       <button type="button" title="切换日夜主题" aria-label="切换日夜主题" @click="status = isDarkMode ? 'light' : 'dark'">
         <SiteIcon class="sun" name="sun" :size="18" /><SiteIcon class="moon" name="moon" :size="18" />
       </button>
@@ -100,7 +99,7 @@ onBeforeUnmount(() => {
 
     <div class="lake">
       <div class="scene" @keydown.esc="dismiss">
-        <LakeLights :still="paused || !visible" />
+        <LakeLights v-if="weather === 'clear'" :still="paused || !visible" />
         <button ref="cat" class="cat" type="button" aria-label="跟小猫逛逛" aria-controls="cat-guide"
           :aria-expanded="open" @click="open = !open">
           <span v-if="!open" aria-hidden="true">
@@ -204,7 +203,7 @@ onBeforeUnmount(() => {
   position: absolute;
   top: 18px;
   right: 18px;
-  z-index: 2;
+  z-index: 4;
   display: flex;
   align-items: center;
   border-radius: 24px;
@@ -243,6 +242,7 @@ onBeforeUnmount(() => {
   container-type: size;
   pointer-events: none;
 }
+.lake-weather { mask-image: linear-gradient(90deg, transparent 27%, black 57%); }
 
 // 与原图同为 3:1。图层、猫的点击区和气泡始终在同一坐标系内裁剪。
 .scene {
@@ -347,6 +347,7 @@ onBeforeUnmount(() => {
 
 @media (min-width: 720px) and (max-width: 1040px) {
   .welcome { --fade: linear-gradient(90deg, var(--mist) 22%, color-mix(in srgb, var(--mist) 82%, transparent) 44%, transparent 72%); }
+  .lake-weather { mask-image: linear-gradient(90deg, transparent 43%, black 66%); }
   .lights { mask-image: linear-gradient(90deg, transparent 62%, black 72%); position: absolute; inset: 0; }
 }
 @media (max-width: 940px) {
@@ -369,10 +370,11 @@ onBeforeUnmount(() => {
     color: var(--vp-c-text);
     border-color: var(--vp-c-border);
   }
-  .lake, .welcome::before {
+  .lake, .welcome .lake-weather, .welcome::before {
     top: auto;
     height: var(--art-height);
   }
+  .lake-weather { mask-image: linear-gradient(transparent, black 35%); }
   .welcome-copy {
     padding: 22px 20px 10px;
     .where { font-size: .82rem; margin-bottom: 16px; }
@@ -387,5 +389,14 @@ onBeforeUnmount(() => {
     padding: 0 4px 0 10px;
     span { display: none; }
   }
+}
+@media (max-width: 390px) {
+  .controls {
+    --weather-width: 34px;
+    button { width: 34px; }
+    .focus-link { font-size: .78rem; }
+    .focus-link svg { display: none; }
+  }
+  .welcome-copy { padding-inline: 12px; }
 }
 </style>

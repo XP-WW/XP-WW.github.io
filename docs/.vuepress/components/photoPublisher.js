@@ -1,4 +1,5 @@
 import { normalizeCaption } from '../photoCaption.js'
+import { places } from '../data/places.js'
 
 // 令牌只在当前页面的模块内存中使用，避免出现在响应式状态、URL 或浏览器存储中。
 const owner = 'XP-WW'
@@ -82,35 +83,42 @@ function encode(blob) {
   })
 }
 
-export async function publishPhoto({ title, photo, description, existing }) {
+export async function publishPhoto({ title, photo, description, existing, place = existing?.place || '' }) {
   const token = credential
   if (!token) throw new Error('请先验证站长身份。')
   if (!existing && (!validTitle(title) || !photo)) throw new Error('请选择照片并填写有效标题。')
+  if (place && !places.some(item => item.name === place)) throw new Error('请从公开足迹中选择地点。')
   const name = existing ? existing.id : title.trim() + '.jpg'
   const note = name + '.txt'
+  const location = name + '.place.txt'
   const caption = normalizeCaption(description)
   const album = await github(token, '/graphql', { query: albumQuery })
   const head = album.data?.repository?.ref?.target
   const entries = head?.file?.object?.entries
   if (album.errors || !entries) throw new Error('无法读取相册，请检查仓库权限后再试。')
-  const hasNote = entries.some(item => item.name === note)
+  const files = new Set(entries.map(item => item.name))
   if (existing) {
     if (!entries.some(item => item.name === name && item.type === 'blob')) throw new Error('照片已移除，请刷新照片墙。')
-  } else if (hasNote || entries.some(item => item.name === name)) {
+  } else if ([name, note, location].some(file => files.has(file))) {
     throw new Error('文件已存在，请更换标题。')
   }
 
   const additions = []
   const deletions = []
   if (!existing) additions.push({ path: 'photos/' + name, contents: await encode(photo) })
-  if (caption) additions.push({ path: 'photos/' + note, contents: await encode(new Blob([caption + '\n'])) })
-  else if (hasNote) deletions.push({ path: 'photos/' + note })
-  if (!additions.length && !deletions.length) throw new Error('描述已清空，请刷新照片墙。')
+  // 地点和描述可单独修改，不碰本次未编辑的文件。
+  for (const [file, value, previous] of [[note, caption, existing?.description], [location, place, existing?.place]]) {
+    if (value === (previous || '')) continue
+    const path = 'photos/' + file
+    if (value) additions.push({ path, contents: await encode(new Blob([value + '\n'])) })
+    else if (files.has(file)) deletions.push({ path })
+  }
+  if (!additions.length && !deletions.length) throw new Error('没有可保存的修改，请刷新照片墙。')
 
   const input = {
     branch: { repositoryNameWithOwner: 'XP-WW/XP-WW.github.io', branchName: 'main' },
     expectedHeadOid: head.oid,
-    message: { headline: (existing ? 'photos: 更新描述 ' : 'photos: ') + title.trim() },
+    message: { headline: (existing ? 'photos: 更新照片信息 ' : 'photos: ') + title.trim() },
     fileChanges: { additions, deletions },
   }
   const result = await github(token, '/graphql', { query: commitMutation, variables: { input } })

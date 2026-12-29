@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDarkMode } from 'vuepress-theme-hope/client'
 import FrameStudio from './FrameStudio.vue'
+import Wallpaper from './Wallpaper.vue'
 import SiteIcon from './SiteIcon.vue'
 import { createLake, width, shore, depth } from './pixelLake.js'
 import { maxLength, parseWave } from './waveFormula.js'
@@ -15,6 +16,7 @@ const presets = {
 const { isDarkMode } = useDarkMode()
 const canvas = ref(null)
 const studio = ref(null)
+const wallpaper = ref(null)
 const editing = ref(false)
 const paused = ref(false)
 const draft = ref(presets.微风)
@@ -74,19 +76,6 @@ function preferMotion() {
   paused.value = motion.matches
 }
 
-function saveFrame() {
-  const picture = document.createElement('canvas')
-  picture.width = width * 6
-  picture.height = (shore + depth) * 6
-  const ctx = picture.getContext('2d')
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(canvas.value, 0, 0, picture.width, picture.height)
-  const link = document.createElement('a')
-  link.href = picture.toDataURL('image/png')
-  link.download = '像素湖畔-' + (isDarkMode.value ? '月夜' : '黄昏') + '.png'
-  link.click()
-}
-
 onMounted(() => {
   redraw()
   motion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -119,8 +108,8 @@ onBeforeUnmount(() => {
         <button type="button" aria-haspopup="dialog" aria-label="给这一帧调色" @click="studio.open(canvas)">
           <SiteIcon name="adjust" :size="15" />调色
         </button>
-        <button type="button" title="保存当前画面为 PNG" aria-label="保存当前画面为 PNG" @click="saveFrame">
-          <SiteIcon name="camera" :size="17" />
+        <button type="button" aria-haspopup="dialog" @click="wallpaper.open(canvas)">
+          <SiteIcon name="camera" :size="17" />壁纸
         </button>
         <button type="button" @click="paused = !paused">
           <SiteIcon :name="paused ? 'play' : 'pause'" :size="16" />
@@ -152,6 +141,7 @@ onBeforeUnmount(() => {
     </div>
   </section>
   <FrameStudio ref="studio" v-model="editing" />
+  <Wallpaper ref="wallpaper" v-model="editing" :title="isDarkMode ? '月夜' : '黄昏'" :anchor=".645" />
 </template>
 
 <style scoped lang="scss">

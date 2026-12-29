@@ -15,6 +15,8 @@ const shareImages = {
   '/photos.html': ['/album.webp', '湖边的相机与相片，像素风插画'],
   '/footprints.html': ['/album-night.webp', '夜色中的湖畔旅行相册，像素风插画'],
   '/focus.html': moonlight,
+  '/year.html': moonlight,
+  '/lab.html': ['/pixel-studio.png', '代码绘制的像素湖面与倒影'],
   '/tools/pixel.html': ['/pixel-studio.png', '像素画工坊导出的暮霞湖景'],
 }
 
@@ -90,7 +92,7 @@ export default defineUserConfig({
     navbarLayout: {
       start: ['Brand'],
       center: ['Links'],
-      end: ['Search', 'MusicButton', 'Outlook', 'Repo'],
+      end: ['CommandButton', 'MusicButton', 'Outlook', 'Repo'],
     },
     navbar: [
       { text: '首页', link: '/' },
@@ -171,6 +173,7 @@ export default defineUserConfig({
       },
       // 本地全文搜索
       slimsearch: {
+        hotKeys: [],
         indexContent: true,
         customFields: [
           { getter: (page) => page.frontmatter.description },

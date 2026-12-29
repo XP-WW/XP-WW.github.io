@@ -33,6 +33,8 @@ docs/
 ├── links.md           # 开发导航
 ├── photos.md          # 照片墙
 ├── focus.md           # 全屏湖景与番茄钟
+├── lab.md             # 湖畔实验室
+├── year.md            # 年度报告
 ├── footprints.md      # 旅行地图、贡献热力图、项目时间线
 ├── intro.md           # 关于我
 └── posts/             # 文章（Markdown）
@@ -49,7 +51,15 @@ docs/
 - 首页显示文章列表的前两篇，使用 `components/ArticleCard.vue` 展示封面、阅读时长和本机阅读进度。个人简介和签名在 `docs/intro.md`，技术栈在 `components/AboutMe.vue`。
 - 组件、样式和静态资源路径均相对于 `docs/.vuepress/`。插画制作和项目截图来源见[视觉素材说明](docs/.vuepress/artwork.md)。
 
+## 快捷指令与实验室
+
+- 点击导航栏搜索或按 `⌘ / Ctrl + K` 打开 `CommandPalette.vue`，通过方向键选择，回车执行，Esc 关闭。页面和指令别名在 `components/commands.js` 和 `CommandPalette.vue`。工具和城市直接读取数据清单。全文结果来自 SlimSearch 的 Worker，保留原有小节链接。
+- `/lab.html` 默认展示湖面倒影。`?demo=star` 进入流星轨迹，`?demo=js` 进入 JavaScript 沙箱。实验室和年度报告都使用 `article: false`，不会作为文章列出。首页入口在 `BlogHome.vue`。
+- 湖面和流星都能通过 `Wallpaper.vue` 截取当前画面。可以左右调整取景，保存 2560×1440 电脑壁纸、1080×1920 手机壁纸或原比例全景 PNG。关闭后恢复先前的播放状态。
+
 ## 湖畔专注
+
+- 首页和专注页共用 `useLakeScenery.js`。原景、细雨、落雪、闪电、萤火虫、流星雨由访客手选，保存在 `SUHE_LAKE_WEATHER`，无需定位。手动暂停或系统偏好减少动态时，天气画布保留静态画面。
 
 - `components/LakeFocus.vue` 提供专注、短休和长休三种模式，默认分别为 25、5 和 15 分钟，可设置 1 到 120 分钟。完成四轮专注后提示长休，下一阶段由读者手动开始。
 - `components/focusTimer.js` 在每个 Vue 应用中创建一个计时器，`FocusStatus.vue` 在其他页面显示倒计时。切到其他标签页时，剩余时间会显示在博客标签页的标题上。使用截止时间校准，`sessionStorage` 的 `SUHE_FOCUS_SESSION` 保存当前标签页的进度与设置。
@@ -58,6 +68,8 @@ docs/
 
 ## 数字足迹
 
+- 可在 `data/places.js` 的地点上补充 `story`（公开旅行短文）和 `visitedAt`（首次到访日期，格式为 YYYY-MM-DD）。未填写时省略相关内容。城市明信片取自相应的区域轮廓，底图数据加载失败时仍可导出风景卡。访客写的明信片内容只在本次制图时使用。
+- `/year.html` 按日历年汇总已有的动态、带日期的文章和 GitHub 贡献，可用 `?year=2026` 选择已有记录的年份。GitHub 快照滚动覆盖近一年，页面标出当年实际覆盖区间。快照以外的月份显示为缺失。仅有明确首次到访日期的地点进入年度记录，累计足迹保留全部公开城市。
 - `data/places.js` 维护公开地点，首项是默认选区。`name` 要唯一，`fullName` 用来匹配行政区全称并传给高德，`region` 用于分组，`link` 和 `linkText` 可指向游记。WGS84 代表点取自 [GeoNames](https://www.geonames.org/)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)），自治州使用州府。只在点击[高德单点标注](https://lbs.amap.com/api/uri-api/guide/mobile-web/point)时打开高德，不读取账号或设备定位。
 - `TravelMap.vue` 管理选区、省市筛选与分享。`RegionMap.vue` 从站内加载 `public/maps/regions.json` 和 `relief.webp`，按行政区轮廓点亮足迹，地名置于区域内侧。点亮代表到访过该市州，实际停留点和线路不公开。分享如 `/footprints.html?place=三亚`，直线距离使用代表点计算。
 - 增删地点或修改名称后，在仓库根目录为 Python 3 创建临时环境，执行 `python -m pip install shapely==2.1.2`、`python scripts/build-atlas.py /tmp/suhe-atlas` 和 `npm test`。第一次运行会用 curl 下载 [geoBoundaries gbOSM](https://www.geoboundaries.org/api#osm) 和 [Natural Earth](https://www.naturalearthdata.com/) 数据，后续复用本地目录。常规构建无需 Python 或地图服务密钥。与源码一并提交更新的区域数据，保留 OpenStreetMap 署名、ODbL 许可及数据下载入口。
@@ -67,6 +79,7 @@ docs/
 
 ## 照片墙
 
+- 站长发布或编辑照片时可选公开足迹中的地点。也可在照片旁放置同名的 `.place.txt` 文件，例如 `photos/海边.jpg.place.txt` 中只写 `三亚`。地图会展示该城市关联的照片，照片大图也可以跳回城市。清除地点即可解除关联。不会从照片元数据推断地点。
 - **站内发布** · 打开[站长入口](https://blog.xpww.cn/photos.html?admin=1)，点击「站长登录」。普通访客打开照片墙时看不到管理入口，知道入口地址也需要验证。
 - 首次使用时以 XP-WW 身份[创建细粒度令牌](https://github.com/settings/personal-access-tokens/new?name=Blog+photos&target_name=XP-WW&contents=write&expires_in=30)，选择 **Only select repositories**，只勾选 **XP-WW.github.io**，设置 **Contents → Read and write**，保留 GitHub 自动添加的 Metadata 读取权限。令牌能写入整个仓库，请用密码管理器保管，切勿写入代码、网址或聊天信息。
 - 令牌仅用于浏览器直连 GitHub API。验证账号 ID 和仓库权限后即可选择照片、预览、修改标题并确认公开发布。站内导航可复用验证，退出、整页刷新或关闭标签页后需重新输入。若令牌泄露，请在 [GitHub 设置](https://github.com/settings/personal-access-tokens) 中撤销。

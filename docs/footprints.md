@@ -9,12 +9,13 @@ article: false
 import TravelMap from '@source/.vuepress/components/TravelMap.vue'
 import GitHubActivity from '@source/.vuepress/components/GitHubActivity.vue'
 import ProjectTimeline from '@source/.vuepress/components/ProjectTimeline.vue'
+import { RouteLink } from 'vuepress/client'
 </script>
 
 <div class="footprints">
   <header class="page-heading">
     <h1>数字足迹</h1>
-    <p>去过的城市、写代码的日子，还有我把项目交到大家手里的时刻。</p>
+    <p>去过的城市、写代码的日子，还有我把项目交到大家手里的时刻。<RouteLink to="/year.html">查看年度报告 →</RouteLink></p>
   </header>
   <TravelMap />
   <GitHubActivity />

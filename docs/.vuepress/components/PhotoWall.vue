@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRoute, useRouter, withoutScrollRestoration } from 'vuepress/client'
+import { RouteLink, useRoute, useRouter, withoutScrollRestoration } from 'vuepress/client'
 import photos from '@temp/photos.js'
 import SiteIcon from './SiteIcon.vue'
 import PhotoPublisher from './PhotoPublisher.vue'
@@ -153,10 +153,13 @@ function swipe(event) {
           <div class="details">
             <div aria-live="polite" aria-atomic="true">
               <strong>{{ current.title }}</strong>
+              <RouteLink v-if="current.place" class="city" :to="'/footprints.html?place=' + encodeURIComponent(current.place)">
+                <SiteIcon name="pin" :size="16" />{{ current.place }} · 在旅行地图查看
+              </RouteLink>
               <p v-if="current.description" :key="current.id">{{ current.description }}</p>
             </div>
             <button v-if="publisher?.ready" type="button" class="edit" @click="editCaption">
-              {{ current.description ? '编辑描述' : '添加描述' }}
+              编辑描述和地点
             </button>
             <label v-if="manualLink" class="manual-link">
               请手动复制照片链接
@@ -338,6 +341,7 @@ function swipe(event) {
     text-align: center;
     padding: 18px 0 max(20px, env(safe-area-inset-bottom));
     strong { display: block; padding: 0 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .city { display: inline-flex; align-items: center; gap: 5px; color: #99f4eb; font-size: .9rem; padding: 9px 12px; }
     p {
       margin: 6px auto 0;
       width: min(90%, 46rem);

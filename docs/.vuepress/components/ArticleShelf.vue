@@ -59,7 +59,10 @@ onMounted(() => {
       <div v-else-if="!articles.items.length" class="panel empty">
         <SiteIcon name="article" :size="30" />
         <p>暂时还没有发布文章。</p>
-        <RouteLink class="site-button" to="/updates.html">查看近期动态<SiteIcon name="arrow" :size="16" /></RouteLink>
+        <div class="actions">
+          <RouteLink class="site-button primary" to="/lab.html"><SiteIcon name="code" />去湖畔实验室</RouteLink>
+          <RouteLink class="site-button" to="/updates.html">查看近期动态<SiteIcon name="arrow" :size="16" /></RouteLink>
+        </div>
       </div>
       <div v-else class="panel empty">
         <SiteIcon :name="selected === '继续阅读' ? 'article' : 'bookmark'" :size="28" />
@@ -120,6 +123,7 @@ article { position: relative; }
   &:focus-visible { outline: 3px solid white; outline-offset: 2px; }
 }
 .empty {
+  .actions { justify-content: center; }
   display: grid;
   justify-items: center;
   padding: 54px 18px;

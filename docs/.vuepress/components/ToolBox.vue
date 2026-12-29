@@ -120,7 +120,9 @@ const results = computed(() => {
     <template v-if="!featured">
       <header class="page-heading">
         <h1>工具箱</h1>
-        <p>除 API 调试会请求你指定的地址外，其余工具均在浏览器本地处理数据。</p>
+        <p>除 API 调试会请求你指定的地址外，其余工具均在浏览器本地处理数据。
+          <RouteLink to="/lab.html">去湖畔实验室运行代码 →</RouteLink>
+        </p>
       </header>
       <BrowseFilters
         v-model:category="current" v-model:query="keyword"

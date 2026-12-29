@@ -5,6 +5,7 @@ import SiteIcon from './SiteIcon.vue'
 import { isPublisher, publishPhoto, signIn, signOut, validTitle } from './photoPublisher.js'
 import { prepareUpload } from './prepareUpload.js'
 import { captionLimit, normalizeCaption } from '../photoCaption.js'
+import { places } from '../data/places.js'
 
 const route = useRoute()
 const enabled = ref(false)
@@ -16,19 +17,20 @@ const error = ref('')
 const title = ref('')
 const existing = ref(null)
 const description = ref('')
+const place = ref('')
 const preview = ref('')
 const commit = ref('')
 const captionLength = computed(() => Array.from(description.value).length)
 const canSubmit = computed(() => {
   if (captionLength.value > captionLimit) return false
-  if (existing.value) return normalizeCaption(description.value) !== existing.value.description
+  if (existing.value) return normalizeCaption(description.value) !== existing.value.description || place.value !== existing.value.place
   return preview.value && validTitle(title.value)
 })
 const heading = computed(() => {
   if (!ready.value) return '验证站长身份'
-  if (commit.value) return existing.value ? '描述已提交' : '照片已提交'
+  if (commit.value) return existing.value ? '修改已提交' : '照片已提交'
   if (!existing.value) return '上传照片'
-  return existing.value.description ? '编辑描述' : '添加描述'
+  return '编辑照片信息'
 })
 let photo = null
 
@@ -40,7 +42,7 @@ onMounted(() => {
 
 function clearPhoto() {
   if (photo) URL.revokeObjectURL(preview.value)
-  preview.value = title.value = description.value = ''
+  preview.value = title.value = description.value = place.value = ''
   existing.value = null
   photo = null
 }
@@ -52,6 +54,7 @@ async function edit(item) {
   preview.value = item.thumb
   title.value = item.title
   description.value = item.description
+  place.value = item.place
   await nextTick()
   dialog.value.showModal()
 }
@@ -112,7 +115,7 @@ async function publish() {
   error.value = ''
   try {
     commit.value = await publishPhoto({
-      title: title.value, photo, description: description.value, existing: existing.value,
+      title: title.value, photo, description: description.value, place: place.value, existing: existing.value,
     })
   } catch (e) {
     ready.value = isPublisher()
@@ -176,9 +179,15 @@ async function publish() {
               placeholder="写下拍照时的心情，或这个瞬间的故事" />
             <small v-if="captionLength > captionLimit">请再精简 {{ captionLength - captionLimit }} 个字。</small>
           </label>
-          <p v-if="existing">描述将公开显示，清空后保存即可移除。历史版本仍在公开仓库中。</p>
-          <p v-else>照片会压缩为 JPG 并移除原片元数据。照片、标题和描述都会保留在公开仓库的提交历史中。</p>
-          <button class="site-button primary" :disabled="!!busy || !canSubmit">{{ busy || (existing ? '保存描述' : '确认公开发布') }}</button>
+          <label v-if="preview">关联到旅行地图（选填）
+            <select v-model="place" :disabled="!!busy">
+              <option value="">不关联地点</option>
+              <option v-for="item in places" :key="item.name" :value="item.name">{{ item.region }} · {{ item.fullName }}</option>
+            </select>
+          </label>
+          <p v-if="existing">描述和关联地点将公开显示，清空后保存即可移除。历史版本仍在公开仓库中。</p>
+          <p v-else>照片会压缩为 JPG 并移除原片元数据。照片、标题、描述和所选地点会保留在公开仓库的提交历史中。</p>
+          <button class="site-button primary" :disabled="!!busy || !canSubmit">{{ busy || (existing ? '保存修改' : '确认公开发布') }}</button>
         </form>
         <p v-if="error" role="alert">{{ error }}</p>
       </div>
@@ -207,7 +216,7 @@ async function publish() {
   .field-name { display: flex; justify-content: space-between; align-items: center; }
   .field-name span { font-size: .8rem; color: var(--vp-c-text-subtle); }
   strong { overflow-wrap: anywhere; }
-  input, textarea { width: 100%; padding: 12px; background: transparent; color: inherit; font-size: 1rem; border: 1px solid var(--vp-c-border); border-radius: 10px; }
+  input, textarea, select { width: 100%; padding: 12px; background: transparent; color: inherit; font-size: 1rem; border: 1px solid var(--vp-c-border); border-radius: 10px; }
   textarea { resize: vertical; line-height: 1.5; }
   img { width: 100%; max-height: 32dvh; border-radius: 10px; object-fit: contain; }
   .picker {

@@ -9,6 +9,8 @@ import AboutMe from './components/AboutMe.vue'
 import ThemeColorPanel from './components/ThemeColorPanel.vue'
 import MusicPlayer from './components/MusicPlayer.vue'
 import MusicButton from './components/MusicButton.vue'
+import CommandButton from './components/CommandButton.vue'
+import CommandPalette from './components/CommandPalette.vue'
 import { createFocusTimer, focusKey } from './components/focusTimer.js'
 import FocusStatus from './components/FocusStatus.vue'
 import LakeFocus from './components/LakeFocus.vue'
@@ -23,9 +25,15 @@ export default defineClientConfig({
     // 地图选点、相册切图只改变查询参数。保留视口，历史记录和锚点仍由主题恢复。
     const scroll = router.options.scrollBehavior
     if (scroll) {
-      router.options.scrollBehavior = (to, from, saved) => {
+      router.options.scrollBehavior = async (to, from, saved) => {
         if (!saved && to.path === from.path && to.hash === from.hash && to.fullPath !== from.fullPath) return false
-        return scroll(to, from, saved)
+        const position = await scroll(to, from, saved)
+        // Vue Router 按坐标定位锚点，需要显式传入目标为固定导航栏预留的距离。
+        if (to.hash && position?.el === to.hash && position.top == null) {
+          const target = document.getElementById(to.hash.slice(1))
+          if (target) return { ...position, top: parseFloat(getComputedStyle(target).scrollMarginTop) || 0 }
+        }
+        return position
       }
     }
     app.provide(focusKey, createFocusTimer())
@@ -33,6 +41,7 @@ export default defineClientConfig({
     app.component('Updates', Updates)
     app.component('DevLinks', DevLinks)
     app.component('MusicButton', MusicButton)
+    app.component('CommandButton', CommandButton)
     app.component('BlogHome', defineAsyncComponent(() => import('./components/BlogHome.vue')))
     app.component('AboutMe', AboutMe)
     app.component('MyProjects', defineAsyncComponent(() => import('./components/MyProjects.vue')))
@@ -44,5 +53,5 @@ export default defineClientConfig({
   },
   // 高级主题色选色面板（注入右上角外观弹层）
   // 播放器常驻应用根部，导航栏只负责展开面板，切页面不中断播放。
-  rootComponents: [ThemeColorPanel, MusicPlayer, FocusStatus],
+  rootComponents: [ThemeColorPanel, MusicPlayer, FocusStatus, CommandPalette],
 })

@@ -5,6 +5,9 @@ import { useDarkMode } from 'vuepress-theme-hope/client'
 import { focusKey, phases } from './focusTimer.js'
 import FocusHistory from './FocusHistory.vue'
 import LakeLights from './LakeLights.vue'
+import LakeWeather from './LakeWeather.vue'
+import LakeWeatherPicker from './LakeWeatherPicker.vue'
+import { useLakeScenery } from './useLakeScenery.js'
 import SiteIcon from './SiteIcon.vue'
 
 const timer = inject(focusKey)
@@ -14,7 +17,7 @@ const { status, isDarkMode } = useDarkMode()
 const settings = ref(null)
 const historyPanel = ref(null)
 const minutes = ref([])
-const paused = ref(false)
+const { paused, toggleMotion, weather, selectWeather } = useLakeScenery()
 const fullscreen = ref(false)
 const canExpand = ref(false)
 const error = ref('')
@@ -28,11 +31,6 @@ const startLabel = computed(() => {
 function edit() {
   minutes.value = [...timer.minutes]
   settings.value.showModal()
-}
-
-function toggleMotion() {
-  paused.value = !paused.value
-  try { localStorage.setItem('SUHE_LAKE_PAUSED', String(paused.value)) } catch { /* 本次有效 */ }
 }
 
 function syncFullscreen() {
@@ -49,7 +47,6 @@ async function expand() {
 
 onMounted(() => {
   ready.value = true
-  try { paused.value = localStorage.getItem('SUHE_LAKE_PAUSED') === 'true' } catch { /* 默认播放 */ }
   canExpand.value = document.fullscreenEnabled
   document.addEventListener('fullscreenchange', syncFullscreen)
   syncFullscreen()
@@ -62,7 +59,10 @@ onBeforeUnmount(() => {
 
 <template>
   <main id="main-content" class="focus">
-    <div class="art" aria-hidden="true"><div class="scene"><LakeLights :still="paused" /></div></div>
+    <div class="art" aria-hidden="true">
+      <div class="scene"><LakeLights v-if="weather === 'clear'" :still="paused" /></div>
+      <LakeWeather v-if="weather !== 'clear'" :weather="weather" :still="paused" />
+    </div>
     <header>
       <RouteLink to="/" class="back" aria-label="返回博客"><SiteIcon name="back" /></RouteLink>
       <h1>湖畔专注</h1>
@@ -71,6 +71,7 @@ onBeforeUnmount(() => {
           @click="historyPanel.open()">
           <SiteIcon name="activity" /><span>专注记录</span>
         </button>
+        <LakeWeatherPicker :weather="weather" @select="selectWeather" />
         <button type="button" class="motion" :aria-label="paused ? '播放湖景动效' : '暂停湖景动效'"
           :title="paused ? '播放湖景动效' : '暂停湖景动效'" @click="toggleMotion">
           <SiteIcon :name="paused ? 'play' : 'pause'" />
@@ -167,7 +168,7 @@ onBeforeUnmount(() => {
   h1, h2 { color: inherit; margin: 0; border: 0; padding: 0; }
   h1 { font-weight: 620; font-size: 1.14rem; letter-spacing: .06em; }
   header, .options, .actions, .modes, .count, .dots, .player, label, button, a { display: flex; align-items: center; }
-  header { width: 100%; gap: 13px; }
+  header { width: 100%; gap: 13px; z-index: 1; }
   button, a {
     cursor: pointer;
     border: 0;
@@ -189,7 +190,7 @@ onBeforeUnmount(() => {
     box-shadow: inset 0 0 0 1px #ffffff35;
     border-radius: 40px;
   }
-  .options { margin-left: auto; padding: 2px; }
+  .options { position: relative; margin-left: auto; padding: 2px; --weather-width: 42px; --weather-height: 42px; }
   .history { padding: 0 14px; gap: 6px; font-size: .88rem; }
   .modes { width: fit-content; padding: 4px; font-size: .93rem; }
   .modes button:not(:last-child) { padding: 0 clamp(16px, 2vw, 28px); }
@@ -332,6 +333,7 @@ dialog {
   .focus {
     gap: 24px;
     h1 { font-size: 1rem; }
+    .options { --weather-width: 36px; }
     .options button { min-width: 36px; }
     .history { padding: 0; span { display: none; } }
     .modes button:not(:last-child) { padding: 0 14px; }
@@ -341,6 +343,9 @@ dialog {
     .player label { margin-left: 0; }
     input[type=range] { display: none; }
   }
+}
+@media (max-width: 365px) {
+  .focus h1 { position: absolute; clip-path: inset(50%); }
 }
 @media (max-height: 540px) and (min-aspect-ratio: 6/5) {
   .focus {

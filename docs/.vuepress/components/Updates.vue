@@ -41,7 +41,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     </div>
     <header v-else class="page-heading">
       <h1>近期动态</h1>
-      <p>这里记录项目的新版本、博客的变化和新发布的文章。</p>
+      <p>这里记录项目的新版本、博客的变化和新发布的文章。<RouteLink to="/year.html">查看年度报告 →</RouteLink></p>
     </header>
 
     <div class="activity-body" :class="{ panel: featured }">

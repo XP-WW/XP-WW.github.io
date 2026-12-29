@@ -17,6 +17,23 @@ const projects = ref(null)
 <template>
   <div class="home">
     <LakeWelcome @play="projects.playSpy()" />
+    <nav class="explore" aria-label="湖畔探索">
+      <RouteLink to="/lab.html">
+        <SiteIcon name="code" :size="22" />
+        <span>湖畔实验室<small>写代码，做一张像素壁纸</small></span>
+        <SiteIcon name="chevron" :size="18" />
+      </RouteLink>
+      <RouteLink to="/footprints.html">
+        <SiteIcon name="pin" :size="22" />
+        <span>足迹故事<small>选一座城，写一张明信片</small></span>
+        <SiteIcon name="chevron" :size="18" />
+      </RouteLink>
+      <RouteLink to="/year.html">
+        <SiteIcon name="activity" :size="22" />
+        <span>年度报告<small>回顾这一年的代码与作品</small></span>
+        <SiteIcon name="chevron" :size="18" />
+      </RouteLink>
+    </nav>
 
     <section v-if="articles.items.length">
       <div class="section-head">
@@ -60,6 +77,35 @@ const projects = ref(null)
 </template>
 
 <style scoped lang="scss">
+.explore {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--card-gap);
+  margin-top: var(--card-gap);
+  a {
+    display: flex;
+    align-items: center;
+    padding: 16px clamp(14px, 1.6vw, 24px);
+    gap: clamp(10px, 1.2vw, 20px);
+    color: inherit;
+    background: var(--vp-c-bg-soft);
+    border-radius: 16px;
+    font-weight: 620;
+    transition: background .2s;
+    &:hover, &:focus-visible { background: var(--vp-c-accent-soft); color: var(--vp-c-accent); }
+    svg:first-child { color: var(--vp-c-accent); }
+    svg:last-child { margin-left: auto; color: var(--vp-c-text-subtle); }
+    small { display: block; font-weight: 450; margin-top: 4px; color: var(--vp-c-text-mute); }
+  }
+  @media (max-width: 890px) {
+    gap: 8px;
+    a { padding: 13px 4px; gap: 7px; justify-content: center; border-radius: 12px; }
+    a small, a svg:last-child { display: none; }
+  }
+  @media (max-width: 540px) {
+    a { flex-direction: column; font-size: .84rem; }
+  }
+}
 .overview {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

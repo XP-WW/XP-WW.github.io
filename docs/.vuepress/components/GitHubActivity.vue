@@ -130,6 +130,7 @@ async function navigate(event) {
 </template>
 
 <style scoped lang="scss">
+#github-heading { scroll-margin-top: calc(var(--navbar-height) + 16px); }
 .github-activity {
   min-width: 0;
   --empty: color-mix(in srgb, var(--vp-c-text) 7%, var(--vp-c-bg-elv));

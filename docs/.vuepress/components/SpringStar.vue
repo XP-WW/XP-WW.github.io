@@ -2,11 +2,14 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vuepress/client'
 import FrameStudio from './FrameStudio.vue'
+import Wallpaper from './Wallpaper.vue'
 import SiteIcon from './SiteIcon.vue'
 import { createSky, width, height } from './starrySky.js'
 import { dt, move, response, readParameters } from './spring.js'
 
+const props = defineProps({ inLab: Boolean })
 const canvas = ref(null)
+const wallpaper = ref(null)
 const studio = ref(null)
 const editing = ref(false)
 const k = ref(100)
@@ -28,7 +31,10 @@ watch([k, damping], () => {
 }, { flush: 'sync' })
 
 async function share() {
-  const params = new URLSearchParams({ k: String(k.value), c: String(damping.value) })
+  const params = new URLSearchParams()
+  if (props.inLab) params.set('demo', 'star')
+  params.set('k', String(k.value))
+  params.set('c', String(damping.value))
   const link = location.origin + location.pathname + '?' + params + '#spring-lab'
   const unchanged = () => canvas.value && params.get('k') === String(k.value) && params.get('c') === String(damping.value)
   try {
@@ -209,6 +215,7 @@ onBeforeUnmount(() => {
         aria-label="极光下的流星，点击、移动指针或使用方向键设置目标"
         @pointerdown="point" @pointermove="point" @keydown="key" />
       <div class="sky-tools">
+        <button type="button" aria-haspopup="dialog" @click="wallpaper.open(canvas)">壁纸</button>
         <button type="button" aria-haspopup="dialog" aria-label="给这一帧调色" @click="studio.open(canvas)">
           <SiteIcon name="adjust" :size="15" />调色
         </button>
@@ -252,6 +259,7 @@ onBeforeUnmount(() => {
     </div>
   </section>
   <FrameStudio ref="studio" v-model="editing" />
+  <Wallpaper ref="wallpaper" v-model="editing" title="流星" />
 </template>
 
 <style scoped lang="scss">

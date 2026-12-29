@@ -8,7 +8,7 @@ const props = defineProps({
   current: { type: String, required: true },
   focusPlaces: { type: Array, required: true },
 })
-const emit = defineEmits(['select', 'overview'])
+const emit = defineEmits(['select', 'overview', 'loaded', 'postcard'])
 const map = shallowRef(null)
 const failed = ref(false)
 const surface = ref(null)
@@ -72,6 +72,7 @@ async function load() {
     const data = await response.json()
     if (!places.every(p => data.districts[p.name]?.d)) throw new Error()
     map.value = data
+    emit('loaded', data.districts)
     fit(false)
   } catch (error) {
     if (error.name !== 'AbortError') failed.value = true
@@ -235,6 +236,9 @@ async function closeFull() {
           <button type="button" class="all" @click="emit('overview')">
             <SiteIcon name="compass" :size="17" />全部足迹
           </button>
+          <button v-if="fullscreen" class="postcard" type="button" aria-haspopup="dialog" @click="emit('postcard')">
+            <SiteIcon name="camera" :size="17" />明信片
+          </button>
           <button ref="expand" type="button" class="expand" :aria-label="fullscreen ? '退出全屏' : '全屏查看地图'" @click="toggleFull">
             <SiteIcon :name="fullscreen ? 'minimize' : 'fullscreen'" :size="18" />
           </button>
@@ -381,6 +385,7 @@ dialog {
 }
 .all, .expand, .zoom, .scale, .credits { position: absolute; }
 .map-surface .all { left: 15px; top: 15px; padding: 0 12px; }
+.map-surface .postcard { position: absolute; right: 66px; top: 15px; padding: 0 10px; }
 .expand { right: 15px; top: 15px; }
 .zoom {
   right: 15px;
@@ -449,6 +454,7 @@ dialog {
 @media (max-width: 780px) {
   .viewport { min-height: clamp(360px, 117vw, 510px); }
   .map-surface .all { left: 10px; top: 10px; }
+  .map-surface .postcard { right: 60px; top: 10px; }
   .expand { right: 10px; top: 10px; }
   .zoom { right: 10px; bottom: 33px; }
   .scale { left: 10px; bottom: 30px; }

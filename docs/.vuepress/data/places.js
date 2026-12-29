@@ -1,5 +1,6 @@
 // 按省级行政区分组，首项为默认选区。增删地点后需运行 scripts/build-atlas.py，详见 MAINTENANCE.md。
-// 可选 link 和 linkText 指向站内游记或相册。
+// 可选 story（公开短文）、visitedAt（首次到访日期 YYYY-MM-DD）、link 和 linkText（站内游记或相册）。
+// 照片在站长入口手动关联，或用 photos/原文件名.place.txt 指定此处的 name。不读取拍摄定位。
 // 取自 GeoNames https://download.geonames.org/export/dump/cities15000.zip
 // CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ 。行尾编号对应 https://www.geonames.org/{编号}/ 。
 // WGS84 市区代表点，四舍五入至小数点后两位。自治州取州府康定、马尔康、西昌或大理的代表点。
