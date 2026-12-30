@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 export const weatherOptions = [
   { id: 'clear', label: '原景', icon: 'M6 18a4 4 0 1 1 0-8 6 6 0 0 1 11.6-1.6A4.8 4.8 0 1 1 18 18Z' },
@@ -9,6 +9,22 @@ export const weatherOptions = [
   { id: 'stars', label: '流星雨', icon: 'M10 11l8-8m-4 10 7-7m-5 11 5-5M8 12l1.6 3.4L13 17l-3.4 1.6L8 22l-1.6-3.4L3 17l3.4-1.6Z' },
 ]
 
+export const seasons = [
+  { id: 'auto', label: '自动' },
+  { id: 'spring', label: '春樱' },
+  { id: 'summer', label: '夏夜' },
+  { id: 'autumn', label: '秋枫' },
+  { id: 'winter', label: '冬雪' },
+  { id: 'off', label: '关闭' },
+]
+
+// 与横幅上的成都时钟一致，不受访客时区影响。
+export function seasonAt(now) {
+  const month = new Date(now + 8 * 3600000).getUTCMonth() + 1
+  return ['winter', 'spring', 'summer', 'autumn'][Math.floor(month / 3) % 4]
+}
+
+const seasonKey = 'SUHE_LAKE_SEASON'
 const weatherKey = 'SUHE_LAKE_WEATHER'
 const pauseKey = 'SUHE_LAKE_PAUSED'
 const temporary = new Map()
@@ -28,8 +44,21 @@ export function useLakeScenery() {
   const paused = ref(false)
   const weather = ref('clear')
 
+  const seasonChoice = ref('auto')
+  const natural = ref('off')
+  const season = computed(() => seasonChoice.value === 'auto' ? natural.value : seasonChoice.value)
+  let timer
+
+  function updateSeason() {
+    const now = Date.now()
+    natural.value = seasonAt(now)
+    timer = setTimeout(updateSeason, 86400000 - (now + 8 * 3600000) % 86400000)
+  }
+
   function sync(event) {
-    if (event?.key && event.key !== weatherKey && event.key !== pauseKey) return
+    if (event?.key && ![weatherKey, seasonKey, pauseKey].includes(event.key)) return
+    const setting = read(seasonKey)
+    seasonChoice.value = seasons.find(({ id }) => id === setting)?.id ?? 'auto'
     const mode = read(weatherKey)
     weather.value = weatherOptions.find(({ id }) => id === mode)?.id || 'clear'
     paused.value = read(pauseKey) === 'true'
@@ -45,11 +74,20 @@ export function useLakeScenery() {
     save(weatherKey, id)
   }
 
+  function selectSeason(id) {
+    seasonChoice.value = id
+    save(seasonKey, id)
+  }
+
   onMounted(() => {
     sync()
+    updateSeason()
     window.addEventListener('storage', sync)
   })
-  onBeforeUnmount(() => window.removeEventListener('storage', sync))
+  onBeforeUnmount(() => {
+    clearTimeout(timer)
+    window.removeEventListener('storage', sync)
+  })
 
-  return { weather, paused, toggleMotion, selectWeather }
+  return { weather, paused, toggleMotion, selectWeather, season, seasonChoice, selectSeason }
 }

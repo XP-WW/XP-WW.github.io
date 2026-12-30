@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vuepress/client'
 import FrameStudio from './FrameStudio.vue'
 import Wallpaper from './Wallpaper.vue'
+import { award } from './cabin.js'
 import SiteIcon from './SiteIcon.vue'
 import { createSky, width, height } from './starrySky.js'
 import { dt, move, response, readParameters } from './spring.js'
@@ -148,6 +149,7 @@ function sync() {
 watch(editing, sync)
 
 function start(auto) {
+  if (!auto) award('lab')
   reset(auto)
   paused.value = false
   sync()

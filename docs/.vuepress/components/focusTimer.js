@@ -43,13 +43,17 @@ export function createFocusTimer() {
     if (!running.value) return
     left.value = Math.max(0, Math.min(total.value, deadline.value - Date.now()))
     if (!left.value) {
+      let planted = false
       if (!mode.value) {
-        history.record(roundId, deadline.value, minutes.value[0])
+        planted = history.record(roundId, deadline.value, minutes.value[0])
         rounds.value++
       }
       roundId = undefined
       stop()
       save()
+      if (planted && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('suhe:achievement', { detail: 'focus' }))
+      }
     }
   }
 

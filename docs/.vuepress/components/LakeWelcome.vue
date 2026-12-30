@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { RouteLink } from 'vuepress/client'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { RouteLink, useRoute, useRouter, withoutScrollRestoration } from 'vuepress/client'
 import { useDarkMode } from 'vuepress-theme-hope/client'
 import LakeLights from './LakeLights.vue'
 import LakeWeather from './LakeWeather.vue'
@@ -9,12 +9,16 @@ import { useLakeScenery } from './useLakeScenery.js'
 import SiteIcon from './SiteIcon.vue'
 
 const emit = defineEmits(['play'])
+const LakeCat = defineAsyncComponent(() => import('./LakeCat.vue'))
+const route = useRoute()
+const router = useRouter()
+const petting = ref(false)
 const { isDarkMode, status } = useDarkMode()
 const banner = ref(null)
 const cat = ref(null)
 const card = ref(null)
 const visible = ref(true)
-const { paused, toggleMotion, weather, selectWeather } = useLakeScenery()
+const { paused, toggleMotion, weather, selectWeather, season, seasonChoice, selectSeason } = useLakeScenery()
 const clock = ref('')
 const open = ref(false)
 const index = ref(0)
@@ -35,6 +39,15 @@ function dismiss() {
   cat.value.focus({ preventScroll: true })
 }
 
+function closePet() {
+  petting.value = false
+  if (route.path === '/' && route.query.cat === '1') {
+    router.replace(withoutScrollRestoration({
+      path: route.path, query: { ...route.query, cat: undefined }, hash: route.hash,
+    }))
+  }
+}
+
 function closeOutside(event) {
   if (open.value && !card.value.contains(event.target) && !cat.value.contains(event.target)) {
     open.value = false
@@ -44,6 +57,10 @@ function closeOutside(event) {
 let observer
 let timer
 onMounted(() => {
+  watch(() => route.query.cat, value => {
+    petting.value = value === '1'
+    if (petting.value) open.value = false
+  }, { immediate: true })
   const time = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   function tick() {
     clock.value = time.format(new Date())
@@ -65,7 +82,7 @@ onBeforeUnmount(() => {
 
 <template>
   <header ref="banner" class="welcome" :class="{ still: paused || !visible, exploring: open }">
-    <LakeWeather v-if="weather !== 'clear'" :weather="weather" :still="paused || !visible" />
+    <LakeWeather v-if="weather !== 'clear' || season !== 'off'" :weather="weather" :season="season" :still="paused || !visible" />
     <div class="welcome-copy">
       <div class="where"><SiteIcon name="pin" :size="16" />成都 <time>{{ clock }}</time></div>
       <h1>你好，我是<span>苏禾</span><svg class="twinkle" viewBox="0 0 24 24" aria-hidden="true">
@@ -87,7 +104,7 @@ onBeforeUnmount(() => {
       <RouteLink to="/focus.html" class="focus-link" aria-label="湖畔专注">
         <SiteIcon name="timer" :size="17" /><span>湖畔</span>专注
       </RouteLink>
-      <LakeWeatherPicker :weather="weather" @select="selectWeather" />
+      <LakeWeatherPicker :weather="weather" :season="season" :choice="seasonChoice" @select="selectWeather" @season="selectSeason" />
       <button type="button" title="切换日夜主题" aria-label="切换日夜主题" @click="status = isDarkMode ? 'light' : 'dark'">
         <SiteIcon class="sun" name="sun" :size="18" /><SiteIcon class="moon" name="moon" :size="18" />
       </button>
@@ -103,11 +120,14 @@ onBeforeUnmount(() => {
         <button ref="cat" class="cat" type="button" aria-label="跟小猫逛逛" aria-controls="cat-guide"
           :aria-expanded="open" @click="open = !open">
           <span v-if="!open" aria-hidden="true">
-            <svg viewBox="0 0 11 9" width="15" height="13">
-              <path fill="#ff596a" d="M1 1h1V0h2v1h1v1h1V1h1V0h2v1h1v1h1v2h-1v1H9v1H8v1H7v1H6v1H5V8H4V7H3V6H2V5H1V4H0V2h1z"/>
-              <path fill="white" d="M2 2h2v1H2z"/>
-            </svg>跟我逛逛
+            跟我逛逛
           </span>
+        </button>
+        <button v-if="!open" type="button" class="pet" aria-label="养猫" aria-haspopup="dialog" @click="petting = true">
+          <svg viewBox="0 0 11 9" width="14" height="12" aria-hidden="true">
+            <path fill="#ff596a" d="M1 1h1V0h2v1h1v1h1V1h1V0h2v1h1v1h1v2h-1v1H9v1H8v1H7v1H6v1H5V8H4V7H3V6H2V5H1V4H0V2h1z"/>
+            <path fill="white" d="M2 2h2v1H2z"/>
+          </svg>养猫
         </button>
         <div v-show="open" id="cat-guide" ref="card" class="guide" role="group" aria-label="小猫推荐">
           <button type="button" class="dismiss" aria-label="关闭推荐" @click="dismiss"><SiteIcon name="close" :size="17" /></button>
@@ -132,6 +152,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
   </header>
+  <LakeCat v-if="petting" :still="paused" @close="closePet" />
 </template>
 
 <style scoped lang="scss">
@@ -271,26 +292,46 @@ onBeforeUnmount(() => {
     position: absolute;
     bottom: calc(100% + 11px);
     left: 50%;
-    translate: -50%;
     background: #fff;
-    border-radius: 12px;
-    padding: 7px 11px;
+    border-radius: 0 12px 12px 0;
+    padding: 0 11px;
+    height: 36px;
     box-shadow: 0 4px 14px #05143240;
     color: #17243b;
     font-size: .8rem;
     font-weight: 650;
     white-space: nowrap;
-    svg { animation: pulse 2.4s ease-in-out infinite; }
     &::after {
       content: '';
       position: absolute;
       top: 100%;
-      left: calc(50% - 6px);
+      left: -6px;
       border: 6px solid transparent;
       border-top: 7px solid #fff;
     }
   }
   &:hover span { color: #255ed8; }
+}
+
+.welcome .pet:not(.site-button) {
+  position: absolute;
+  right: 22.7%;
+  bottom: calc(34% + 11px);
+  height: 36px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  pointer-events: auto;
+  padding: 0 11px;
+  background: #fff;
+  color: #17243b;
+  box-shadow: -4px 3px 12px #05143229;
+  border-radius: 12px 0 0 12px;
+  font-size: .8rem;
+  font-weight: 650;
+  &::after { content: ''; position: absolute; right: 0; width: 1px; height: 16px; background: #dce1ec; }
+  &:hover { color: #255ed8; }
+  svg { animation: pulse 2.4s ease-in-out infinite; }
 }
 
 .guide {
@@ -338,7 +379,7 @@ onBeforeUnmount(() => {
   .moon { display: none; }
 }
 
-.welcome.still .cat svg { animation-play-state: paused; }
+.welcome.still .pet:not(.site-button) svg { animation-play-state: paused; }
 
 @keyframes pulse { 12%, 32% { transform: scale(1.18); } 22%, 42% { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
@@ -381,10 +422,14 @@ onBeforeUnmount(() => {
     h1 { font-size: clamp(1.72rem, 8vw, 2.6rem); }
     p { margin: 12px 0 18px; font-size: clamp(.85rem, 3.5vw, 1rem); }
   }
-  .cat span { padding: 6px 9px; bottom: calc(100% + 8px); font-size: .75rem; }
+  .cat span, .welcome .pet:not(.site-button) { padding-inline: 9px; font-size: .75rem; }
 }
 @media (max-width: 550px) {
   .exploring .actions { visibility: hidden; }
+  // 小屏上把两个按钮一起向左移开，气泡尖角仍然指向猫。
+  .cat span { left: calc(50% - 42px); }
+  .cat span::after { left: 36px; }
+  .welcome .pet:not(.site-button) { right: calc(22.7% + 42px); }
   .controls .focus-link {
     padding: 0 4px 0 10px;
     span { display: none; }

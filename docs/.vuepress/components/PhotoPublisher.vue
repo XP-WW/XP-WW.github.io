@@ -6,6 +6,7 @@ import { isPublisher, publishPhoto, signIn, signOut, validTitle } from './photoP
 import { prepareUpload } from './prepareUpload.js'
 import { captionLimit, normalizeCaption } from '../photoCaption.js'
 import { places } from '../data/places.js'
+import { validTakenAt } from '../photoTimeline.js'
 
 const route = useRoute()
 const enabled = ref(false)
@@ -18,12 +19,15 @@ const title = ref('')
 const existing = ref(null)
 const description = ref('')
 const place = ref('')
+const takenAt = ref('')
 const preview = ref('')
 const commit = ref('')
 const captionLength = computed(() => Array.from(description.value).length)
 const canSubmit = computed(() => {
   if (captionLength.value > captionLimit) return false
-  if (existing.value) return normalizeCaption(description.value) !== existing.value.description || place.value !== existing.value.place
+  if (takenAt.value && !validTakenAt(takenAt.value)) return false
+  if (existing.value) return normalizeCaption(description.value) !== existing.value.description ||
+    place.value !== existing.value.place || takenAt.value !== existing.value.takenAt
   return preview.value && validTitle(title.value)
 })
 const heading = computed(() => {
@@ -42,7 +46,7 @@ onMounted(() => {
 
 function clearPhoto() {
   if (photo) URL.revokeObjectURL(preview.value)
-  preview.value = title.value = description.value = place.value = ''
+  preview.value = title.value = description.value = place.value = takenAt.value = ''
   existing.value = null
   photo = null
 }
@@ -55,6 +59,7 @@ async function edit(item) {
   title.value = item.title
   description.value = item.description
   place.value = item.place
+  takenAt.value = item.takenAt
   await nextTick()
   dialog.value.showModal()
 }
@@ -115,7 +120,7 @@ async function publish() {
   error.value = ''
   try {
     commit.value = await publishPhoto({
-      title: title.value, photo, description: description.value, place: place.value, existing: existing.value,
+      title: title.value, photo, description: description.value, place: place.value, takenAt: takenAt.value, existing: existing.value,
     })
   } catch (e) {
     ready.value = isPublisher()
@@ -185,8 +190,13 @@ async function publish() {
               <option v-for="item in places" :key="item.name" :value="item.name">{{ item.region }} · {{ item.fullName }}</option>
             </select>
           </label>
-          <p v-if="existing">描述和关联地点将公开显示，清空后保存即可移除。历史版本仍在公开仓库中。</p>
-          <p v-else>照片会压缩为 JPG 并移除原片元数据。照片、标题、描述和所选地点会保留在公开仓库的提交历史中。</p>
+          <label v-if="preview">拍摄年月或日期（选填）
+            <input v-model.trim="takenAt" :disabled="!!busy" autocomplete="off" maxlength="10"
+              placeholder="如 2026-12 或 2026-12-25" :aria-invalid="!!takenAt && !validTakenAt(takenAt)" />
+            <small v-if="takenAt && !validTakenAt(takenAt)">请填写有效日期，格式为 YYYY-MM 或 YYYY-MM-DD。</small>
+          </label>
+          <p v-if="existing">描述、地点和拍摄时间会公开显示，清空后保存即可移除。历史版本仍在公开仓库中。</p>
+          <p v-else>照片会压缩为 JPG 并移除原片元数据。照片、标题、描述、地点和手填的拍摄时间会保留在公开仓库的提交历史中。</p>
           <button class="site-button primary" :disabled="!!busy || !canSubmit">{{ busy || (existing ? '保存修改' : '确认公开发布') }}</button>
         </form>
         <p v-if="error" role="alert">{{ error }}</p>

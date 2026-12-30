@@ -13,11 +13,24 @@ function recentDays(now) {
   })
 }
 
+// 旧版记录只有本地日期和分钟数。不要给这些树编造种下的时刻。
+function parseRound(text) {
+  let entry
+  try { entry = JSON.parse(text) } catch { return }
+  if (!Number.isInteger(entry?.minutes) || entry.minutes < 1 || entry.minutes > 120 ||
+      typeof entry.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) return
+  const day = new Date(entry.date)
+  if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== entry.date) return
+  const time = typeof entry.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(entry.time) ? entry.time : ''
+  return { date: entry.date, minutes: entry.minutes, time }
+}
+
 export function createFocusHistory() {
   const temporary = new Map()
 
   function read() {
     const days = recentDays(Date.now())
+    const trees = []
     const entries = new Map(temporary)
     let persistent = !temporary.size
     try {
@@ -28,30 +41,38 @@ export function createFocusHistory() {
     } catch { persistent = false }
 
     for (const [key, text] of entries) {
-      let entry
-      try { entry = JSON.parse(text) } catch { /* 损坏的单条记录不影响其余数据 */ }
-      const day = days.find(item => item.date === entry?.date)
-      if (day && Number.isInteger(entry.minutes) && entry.minutes > 0 && entry.minutes <= 120) {
-        day.minutes += entry.minutes
-        day.rounds++
-      } else {
+      const entry = parseRound(text)
+      if (!entry) {
         temporary.delete(key)
         try { window.localStorage.removeItem(key) } catch { persistent = false }
+        continue
+      }
+      // 树和计时记录共用同一个标识，七天窗口只筛选图表，不再删除历史。
+      trees.push({ id: key.slice(historyPrefix.length), ...entry })
+      const day = days.find(item => item.date === entry.date)
+      if (day) {
+        day.minutes += entry.minutes
+        day.rounds++
       }
     }
-    return { days, persistent }
+    trees.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time) || a.id.localeCompare(b.id))
+    return { days, trees, persistent }
   }
 
   function record(id, deadline, minutes) {
-    const date = localDay(new Date(deadline))
-    // 只在完成一轮或查看记录时整理过期数据，普通页面加载时不遍历存储。
-    if (!read().days.some(day => day.date === date)) return
+    const end = new Date(deadline)
+    if (!Number.isFinite(end.getTime()) || !Number.isInteger(minutes) || minutes < 1 || minutes > 120) return false
+    const date = localDay(end)
+    const time = pad(end.getHours()) + ':' + pad(end.getMinutes())
     const key = historyPrefix + id
-    const value = JSON.stringify({ date, minutes })
+    if (temporary.has(key)) return false
+    const value = JSON.stringify({ date, minutes, time })
     try {
       const { localStorage } = window
-      if (localStorage.getItem(key) === null) localStorage.setItem(key, value)
+      if (localStorage.getItem(key) !== null) return false
+      localStorage.setItem(key, value)
     } catch { temporary.set(key, value) }
+    return true
   }
 
   function clear() {

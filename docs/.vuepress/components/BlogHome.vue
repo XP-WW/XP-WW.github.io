@@ -1,5 +1,6 @@
 <script setup>
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { letterPrefix, loadNotes, localDay } from './cabin.js'
 import { RouteLink } from 'vuepress/client'
 import { useArticles } from 'vuepress-theme-hope/blog'
 import ArticleCard from './ArticleCard.vue'
@@ -12,6 +13,24 @@ import SiteIcon from './SiteIcon.vue'
 
 const articles = useArticles()
 const projects = ref(null)
+const due = ref(0)
+
+function checkMail(event) {
+  if (event?.key && !event.key.startsWith(letterPrefix)) return
+  const today = localDay()
+  try {
+    due.value = loadNotes(localStorage, letterPrefix).filter(letter => !letter.read && letter.delivery <= today).length
+  } catch { due.value = 0 }
+}
+onMounted(() => {
+  checkMail()
+  window.addEventListener('storage', checkMail)
+  document.addEventListener('visibilitychange', checkMail)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('storage', checkMail)
+  document.removeEventListener('visibilitychange', checkMail)
+})
 </script>
 
 <template>
@@ -31,6 +50,11 @@ const projects = ref(null)
       <RouteLink to="/year.html">
         <SiteIcon name="activity" :size="22" />
         <span>年度报告<small>回顾这一年的代码与作品</small></span>
+        <SiteIcon name="chevron" :size="18" />
+      </RouteLink>
+      <RouteLink :to="due ? '/cabin.html?view=mail' : '/cabin.html'">
+        <SiteIcon :name="due ? 'mail' : 'star'" :size="22" />
+        <span>{{ due ? due + ' 封信待拆' : '湖畔小屋' }}<small>星光留言、时光邮局与成就</small></span>
         <SiteIcon name="chevron" :size="18" />
       </RouteLink>
     </nav>
@@ -79,7 +103,7 @@ const projects = ref(null)
 <style scoped lang="scss">
 .explore {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--card-gap);
   margin-top: var(--card-gap);
   a {
@@ -97,13 +121,19 @@ const projects = ref(null)
     svg:last-child { margin-left: auto; color: var(--vp-c-text-subtle); }
     small { display: block; font-weight: 450; margin-top: 4px; color: var(--vp-c-text-mute); }
   }
-  @media (max-width: 890px) {
+  @media (max-width: 1290px) {
+    a { padding-inline: 14px; gap: 10px; }
+    a svg:last-child { display: none; }
+    a small { font-size: .79rem; }
+  }
+  @media (max-width: 1090px) {
     gap: 8px;
     a { padding: 13px 4px; gap: 7px; justify-content: center; border-radius: 12px; }
     a small, a svg:last-child { display: none; }
   }
-  @media (max-width: 540px) {
-    a { flex-direction: column; font-size: .84rem; }
+  @media (max-width: 600px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    a { font-size: .86rem; }
   }
 }
 .overview {

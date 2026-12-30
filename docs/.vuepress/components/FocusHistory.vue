@@ -1,9 +1,14 @@
 <script setup>
-import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter, withoutScrollRestoration } from 'vuepress/client'
 import { focusKey } from './focusTimer.js'
 import { historyPrefix } from './focusHistory.js'
 import SiteIcon from './SiteIcon.vue'
 
+const FocusForest = defineAsyncComponent(() => import('./FocusForest.vue'))
+const router = useRouter()
+const route = useRoute()
+const forest = ref(false)
 const timer = inject(focusKey)
 const panel = ref(null)
 const closeButton = ref(null)
@@ -20,7 +25,7 @@ let midnight
 function refresh() {
   if (!panel.value?.open) return
   report.value = timer.history.read()
-  if (!total.value.rounds) confirming.value = false
+  if (!report.value.trees.length) confirming.value = false
   clearTimeout(midnight)
   const next = new Date()
   next.setHours(24, 0, 0, 0)
@@ -31,11 +36,23 @@ function onStorage(event) {
   if (!event.key || event.key.startsWith(historyPrefix)) refresh()
 }
 
-function open() {
+function open(view) {
+  forest.value = view === 'forest'
+  confirming.value = false
+  if (panel.value.open) return
   panel.value.showModal()
   refresh()
   window.addEventListener('storage', onStorage)
   document.addEventListener('visibilitychange', refresh)
+}
+
+function closed() {
+  cleanup()
+  if (route.path === '/focus.html' && route.query.forest === '1') {
+    router.replace(withoutScrollRestoration({
+      path: route.path, query: { ...route.query, forest: undefined }, hash: route.hash,
+    }))
+  }
 }
 
 function cleanup() {
@@ -58,19 +75,27 @@ function clear() {
   confirmClear(false)
 }
 
+onMounted(() => watch(() => route.query.forest, value => {
+  if (value === '1') open('forest')
+  else if (panel.value.open) panel.value.close()
+}, { immediate: true }))
 watch(() => timer.rounds, refresh)
 onBeforeUnmount(cleanup)
 defineExpose({ open })
 </script>
 
 <template>
-  <dialog ref="panel" class="history-window" aria-label="专注记录" @click.self="panel.close()" @close="cleanup">
+  <dialog ref="panel" class="history-window" aria-label="专注记录" @click.self="panel.close()" @close="closed">
     <div class="body">
       <div class="top">
-        <h2>专注记录</h2>
-        <button ref="closeButton" type="button" aria-label="关闭专注记录" @click="panel.close()"><SiteIcon name="close" /></button>
+        <div role="group" class="tabs" aria-label="专注记录视图">
+          <button type="button" :aria-pressed="!forest" @click="forest = false; confirming = false">近 7 天</button>
+          <button type="button" :aria-pressed="forest" @click="forest = true; confirming = false">专注森林</button>
+        </div>
+        <button ref="closeButton" type="button" autofocus aria-label="关闭专注记录" @click="panel.close()"><SiteIcon name="close" /></button>
       </div>
-      <template v-if="report">
+      <FocusForest v-if="report && forest" :trees="report.trees" />
+      <template v-else-if="report">
         <div class="totals" role="status">
           <div v-for="(item, i) in [today, total]" :key="i">
             <span>{{ i ? '近 7 天' : '今天' }} · {{ item.rounds }} 轮</span>
@@ -87,17 +112,19 @@ defineExpose({ open })
             <span aria-hidden="true">{{ day === today ? '今天' : day.date.slice(5).replace('-', '/') }}</span>
           </li>
         </ol>
-        <p v-if="!total.rounds">完成第一轮专注后，这里就会显示你的记录。</p>
+        <p v-if="!total.rounds">完成一轮专注，就能在湖畔种下一棵树。</p>
         <p>按计时结束的本地日期统计，休息和提前重置不计入。</p>
-        <p>{{ report.persistent ? '仅在此浏览器保留最近 7 天的记录。' : '本地存储不可用，新记录仅在本页保留。' }}</p>
+      </template>
+      <template v-if="report">
+        <p>{{ report.persistent ? '记录和森林仅保存在本浏览器，直到你清除为止。' : '本地存储不可用，新记录仅在本页保留。' }}</p>
         <div v-if="confirming" class="confirmation">
-          <p role="alert">清除最近 7 天的专注记录？清除后无法恢复，当前计时和轮次不受影响。</p>
+          <p role="alert">清除全部 {{ report.trees.length }} 条专注记录和森林里的树？清除后无法恢复，当前计时和轮次不受影响。</p>
           <div class="buttons">
             <button ref="cancelButton" type="button" @click="confirmClear(false)">取消</button>
             <button type="button" class="danger" @click="clear">确认清除</button>
           </div>
         </div>
-        <button v-else-if="total.rounds" type="button" class="clear" @click="confirmClear(true)">清除记录</button>
+        <button v-else-if="report.trees.length" type="button" class="clear" @click="confirmClear(true)">清除记录和森林</button>
       </template>
     </div>
   </dialog>
@@ -106,7 +133,7 @@ defineExpose({ open })
 <style scoped lang="scss">
 dialog.history-window {
   padding: 0;
-  width: min(428px, 92%);
+  width: min(510px, 92%);
   max-width: none;
   max-height: 92dvh;
   border: 0;
@@ -119,7 +146,14 @@ dialog.history-window {
 .body { padding: 16px clamp(14px, 5vw, 24px) 20px; }
 .top, .buttons, button { display: flex; align-items: center; }
 .top { justify-content: space-between; }
-h2 { font-size: 1.25rem; margin: 0; }
+.tabs {
+  display: flex;
+  background: var(--vp-c-bg-soft);
+  border-radius: 22px;
+  padding: 3px;
+  button { padding: 0 14px; font-weight: 600; }
+  [aria-pressed=true] { color: var(--vp-c-accent-text); background: var(--vp-c-accent-bg); }
+}
 button {
   font: inherit;
   font-size: .9rem;

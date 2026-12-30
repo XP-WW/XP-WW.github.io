@@ -17,7 +17,7 @@ const { status, isDarkMode } = useDarkMode()
 const settings = ref(null)
 const historyPanel = ref(null)
 const minutes = ref([])
-const { paused, toggleMotion, weather, selectWeather } = useLakeScenery()
+const { paused, toggleMotion, weather, selectWeather, season, seasonChoice, selectSeason } = useLakeScenery()
 const fullscreen = ref(false)
 const canExpand = ref(false)
 const error = ref('')
@@ -61,7 +61,7 @@ onBeforeUnmount(() => {
   <main id="main-content" class="focus">
     <div class="art" aria-hidden="true">
       <div class="scene"><LakeLights v-if="weather === 'clear'" :still="paused" /></div>
-      <LakeWeather v-if="weather !== 'clear'" :weather="weather" :still="paused" />
+      <LakeWeather v-if="weather !== 'clear' || season !== 'off'" :weather="weather" :season="season" :still="paused" />
     </div>
     <header>
       <RouteLink to="/" class="back" aria-label="返回博客"><SiteIcon name="back" /></RouteLink>
@@ -71,7 +71,7 @@ onBeforeUnmount(() => {
           @click="historyPanel.open()">
           <SiteIcon name="activity" /><span>专注记录</span>
         </button>
-        <LakeWeatherPicker :weather="weather" @select="selectWeather" />
+        <LakeWeatherPicker :weather="weather" :season="season" :choice="seasonChoice" @select="selectWeather" @season="selectSeason" />
         <button type="button" class="motion" :aria-label="paused ? '播放湖景动效' : '暂停湖景动效'"
           :title="paused ? '播放湖景动效' : '暂停湖景动效'" @click="toggleMotion">
           <SiteIcon :name="paused ? 'play' : 'pause'" />
@@ -95,10 +95,13 @@ onBeforeUnmount(() => {
       <div class="digits" role="timer" :aria-label="phases[timer.mode] + '剩余 ' + timer.clock">{{ timer.clock }}</div>
       <div class="track"><div :style="{ transform: 'scaleX(' + (1 - timer.left / timer.total) + ')' }" /></div>
       <div class="count">
-        <span aria-hidden="true" class="dots">
+        <span v-if="timer.left" aria-hidden="true" class="dots">
           <i v-for="n in 4" :key="n" :class="{ done: n <= (timer.rounds && (timer.rounds % 4 || 4)) }" />
         </span>
         <span role="status">{{ !timer.left ? phases[timer.mode] + '结束 · ' : '' }}已完成 {{ timer.rounds }} 轮专注</span>
+        <button type="button" class="forest-link" aria-haspopup="dialog" @click="historyPanel.open('forest')">
+          <SiteIcon name="tree" :size="17" />专注森林
+        </button>
       </div>
       <div class="actions">
         <button type="button" class="main-action" @click="!timer.left && timer.reset(next); timer.toggle()">
@@ -259,8 +262,19 @@ onBeforeUnmount(() => {
 }
 .count {
   font-size: .92rem;
-  margin: 18px 0 clamp(26px, 5vh, 58px);
+  margin: 10px 0 clamp(18px, 4vh, 48px);
   gap: 12px;
+  .forest-link {
+    height: 36px;
+    gap: 5px;
+    padding: 0 12px;
+    white-space: nowrap;
+    font-size: .85rem;
+    color: #d4ffdc;
+    background: #0c283a8c;
+    box-shadow: inset 0 0 0 1px #acfdc14d;
+    &:hover { background: #123d50; }
+  }
   .dots { gap: 5px; }
   i { border: 1px solid #ffffffc9; width: 9px; height: 9px; border-radius: 50%; }
   .done { background: #ffdf8d; border-color: #ffdf8d; }
@@ -318,7 +332,7 @@ dialog {
     .actions, .count { justify-content: center; }
     .modes { margin: auto; }
     .digits { font-size: min(29vw, 15vh); }
-    .count { margin: 14px 0 24px; }
+    .count { margin: 8px 0 15px; }
     .art { top: auto; height: min(62%, 125vw); }
     .art::after { background: linear-gradient(#183863, transparent 52%, transparent 78%, #06173188); }
     .scene { left: 89%; transform: translate(-89%, -50%); }
@@ -346,6 +360,8 @@ dialog {
 }
 @media (max-width: 365px) {
   .focus h1 { position: absolute; clip-path: inset(50%); }
+  .focus .count { font-size: .84rem; gap: 8px; }
+  .focus .count .forest-link { padding: 0 9px; }
 }
 @media (max-height: 540px) and (min-aspect-ratio: 6/5) {
   .focus {

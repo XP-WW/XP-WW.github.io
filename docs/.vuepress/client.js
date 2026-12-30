@@ -1,5 +1,5 @@
 import { defineClientConfig } from 'vuepress/client'
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, reactive } from 'vue'
 import Showcase from './components/Showcase.vue'
 import ArticleLayout from './components/ArticleLayout.vue'
 import ArticleShelf from './components/ArticleShelf.vue'
@@ -13,6 +13,8 @@ import CommandButton from './components/CommandButton.vue'
 import CommandPalette from './components/CommandPalette.vue'
 import { createFocusTimer, focusKey } from './components/focusTimer.js'
 import FocusStatus from './components/FocusStatus.vue'
+import CabinStatus from './components/CabinStatus.vue'
+import { cabinKey } from './components/cabin.js'
 import LakeFocus from './components/LakeFocus.vue'
 import ToolBox from './components/ToolBox.vue'
 
@@ -37,6 +39,7 @@ export default defineClientConfig({
       }
     }
     app.provide(focusKey, createFocusTimer())
+    app.provide(cabinKey, reactive({ earned: {}, temporary: false }))
     app.component('PhotoWall', defineAsyncComponent(() => import('./components/PhotoWall.vue')))
     app.component('Updates', Updates)
     app.component('DevLinks', DevLinks)
@@ -53,5 +56,5 @@ export default defineClientConfig({
   },
   // 高级主题色选色面板（注入右上角外观弹层）
   // 播放器常驻应用根部，导航栏只负责展开面板，切页面不中断播放。
-  rootComponents: [ThemeColorPanel, MusicPlayer, FocusStatus, CommandPalette],
+  rootComponents: [ThemeColorPanel, MusicPlayer, CabinStatus, FocusStatus, CommandPalette],
 })

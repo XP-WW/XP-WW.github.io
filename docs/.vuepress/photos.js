@@ -2,6 +2,7 @@ import { mkdir, readdir, readFile } from 'node:fs/promises'
 import { extname, join, parse } from 'node:path'
 import sharp from 'sharp'
 import { normalizeCaption } from './photoCaption.js'
+import { validTakenAt } from './photoTimeline.js'
 import { places } from './data/places.js'
 
 // 仅处理相册目录的常规图片。导入临时文件让 Vite 管理内容指纹与缓存。
@@ -27,26 +28,21 @@ export async function preparePhotos(app) {
       const { width: thumbWidth } = await resize(800, 78, 'thumb')
       imports.push(`import full${i} from './album/full${i}.webp?no-inline'`,
         `import thumb${i} from './album/thumb${i}.webp?no-inline'`)
-      let description = ''
-      if (notes.has(name + '.txt')) {
+      async function readNote(suffix, label, valid) {
+        if (!notes.has(name + suffix)) return ''
         try {
-          description = normalizeCaption(await readFile(join(source, name + '.txt'), 'utf8'))
+          const value = (await readFile(join(source, name + suffix), 'utf8')).trim()
+          if (!value || !valid || valid(value)) return value
+          console.warn(`[照片墙] ${name} 的${label}无效，已忽略。`)
         } catch (error) {
-          console.warn(`[照片墙] 无法读取 ${name} 的描述，${error.message}`)
+          console.warn(`[照片墙] 无法读取 ${name} 的${label}，${error.message}`)
         }
+        return ''
       }
-      // 只接受手动关联的公开地点。忽略未知名称及文件中的其他内容。
-      let place = ''
-      if (notes.has(name + '.place.txt')) {
-        try {
-          const value = (await readFile(join(source, name + '.place.txt'), 'utf8')).trim()
-          if (places.some(item => item.name === value)) place = value
-          else console.warn(`[照片墙] ${name} 的地点不在公开足迹中，已忽略关联。`)
-        } catch (error) {
-          console.warn(`[照片墙] 无法读取 ${name} 的地点，${error.message}`)
-        }
-      }
-      const meta = { id: name, title: parse(name).name, description, place, width, height, thumbWidth }
+      const description = normalizeCaption(await readNote('.txt', '描述'))
+      const place = await readNote('.place.txt', '地点', value => places.some(item => item.name === value))
+      const takenAt = await readNote('.date.txt', '拍摄时间', validTakenAt)
+      const meta = { id: name, title: parse(name).name, description, place, takenAt, width, height, thumbWidth }
       photos.push(`{ ...${JSON.stringify(meta)}, src: full${i}, thumb: thumb${i} }`)
     } catch (error) {
       console.warn(`[照片墙] 已跳过 ${name}，${error.message}`)

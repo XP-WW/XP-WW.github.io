@@ -1,5 +1,6 @@
 import { normalizeCaption } from '../photoCaption.js'
 import { places } from '../data/places.js'
+import { validTakenAt } from '../photoTimeline.js'
 
 // 令牌只在当前页面的模块内存中使用，避免出现在响应式状态、URL 或浏览器存储中。
 const owner = 'XP-WW'
@@ -83,14 +84,18 @@ function encode(blob) {
   })
 }
 
-export async function publishPhoto({ title, photo, description, existing, place = existing?.place || '' }) {
+export async function publishPhoto({
+  title, photo, description, existing, place = existing?.place || '', takenAt = existing?.takenAt || '',
+}) {
   const token = credential
   if (!token) throw new Error('请先验证站长身份。')
   if (!existing && (!validTitle(title) || !photo)) throw new Error('请选择照片并填写有效标题。')
   if (place && !places.some(item => item.name === place)) throw new Error('请从公开足迹中选择地点。')
+  if (takenAt && !validTakenAt(takenAt)) throw new Error('请填写有效的拍摄年月或日期。')
   const name = existing ? existing.id : title.trim() + '.jpg'
   const note = name + '.txt'
   const location = name + '.place.txt'
+  const date = name + '.date.txt'
   const caption = normalizeCaption(description)
   const album = await github(token, '/graphql', { query: albumQuery })
   const head = album.data?.repository?.ref?.target
@@ -99,15 +104,17 @@ export async function publishPhoto({ title, photo, description, existing, place 
   const files = new Set(entries.map(item => item.name))
   if (existing) {
     if (!entries.some(item => item.name === name && item.type === 'blob')) throw new Error('照片已移除，请刷新照片墙。')
-  } else if ([name, note, location].some(file => files.has(file))) {
+  } else if ([name, note, location, date].some(file => files.has(file))) {
     throw new Error('文件已存在，请更换标题。')
   }
 
   const additions = []
   const deletions = []
   if (!existing) additions.push({ path: 'photos/' + name, contents: await encode(photo) })
-  // 地点和描述可单独修改，不碰本次未编辑的文件。
-  for (const [file, value, previous] of [[note, caption, existing?.description], [location, place, existing?.place]]) {
+  // 只更新本次编辑的字段，其他旁文件保持不变。
+  for (const [file, value, previous] of [
+    [note, caption, existing?.description], [location, place, existing?.place], [date, takenAt, existing?.takenAt],
+  ]) {
     if (value === (previous || '')) continue
     const path = 'photos/' + file
     if (value) additions.push({ path, contents: await encode(new Blob([value + '\n'])) })

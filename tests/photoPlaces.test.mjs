@@ -30,11 +30,10 @@ test('相册只公开手选且已列入足迹的地点，不从照片名或描�
   assert.doesNotMatch(output, /未公开地点/)
 })
 
-test('单独取消照片的地点关联时不改描述，禁止提交未列入足迹的地点', async t => {
-  const existing = { id: '照片.jpg', description: '描述', place: '成都' }
-  const params = { existing, title: '照片', description: existing.description }
+async function mockPublisher(t) {
   const owner = { id: 127263448, login: 'XP-WW' }
-  const entries = ['照片.jpg', '照片.jpg.txt', '照片.jpg.place.txt'].map(name => ({ name, type: 'blob' }))
+  const entries = ['照片.jpg', '照片.jpg.txt', '照片.jpg.place.txt', '照片.jpg.date.txt']
+    .map(name => ({ name, type: 'blob' }))
   const head = { oid: 'a', file: { object: { entries } } }
   let changes
   t.mock.method(globalThis, 'fetch', async (url, request) => {
@@ -47,8 +46,39 @@ test('单独取消照片的地点关联时不改描述，禁止提交未列入�
   })
   t.after(signOut)
   await signIn('github_pat_test')
+  return () => changes
+}
+
+test('单独取消照片的地点关联时不改描述与日期，禁止提交未列入足迹的地点', async t => {
+  const existing = { id: '照片.jpg', description: '描述', place: '成都', takenAt: '2026-03' }
+  const params = { existing, title: '照片', description: existing.description }
+  const changes = await mockPublisher(t)
   await assert.rejects(publishPhoto({ ...params, place: '未公开' }), /请从公开足迹中选择地点/)
-  assert.equal(changes, undefined)
+  assert.equal(changes(), undefined)
   await publishPhoto({ ...params, place: '' })
-  assert.deepEqual(changes, { additions: [], deletions: [{ path: 'photos/照片.jpg.place.txt' }] })
+  assert.deepEqual(changes(), { additions: [], deletions: [{ path: 'photos/照片.jpg.place.txt' }] })
+})
+
+test('更新拍摄年月时保留地点与描述，清空日期只删除相应旁文件', async t => {
+  const existing = { id: '照片.jpg', description: '描述', place: '成都', takenAt: '2026-03' }
+  const params = { existing, title: '照片', description: existing.description }
+  const changes = await mockPublisher(t)
+  const reader = Object.getOwnPropertyDescriptor(globalThis, 'FileReader')
+  t.after(() => {
+    if (reader) Object.defineProperty(globalThis, 'FileReader', reader)
+    else delete globalThis.FileReader
+  })
+  globalThis.FileReader = class {
+    async readAsDataURL(blob) {
+      this.result = 'data:;base64,' + Buffer.from(await blob.arrayBuffer()).toString('base64')
+      this.onload()
+    }
+  }
+  await assert.rejects(publishPhoto({ ...params, takenAt: '2025-02-29' }), /请填写有效的拍摄年月或日期/)
+  assert.equal(changes(), undefined)
+  const path = 'photos/照片.jpg.date.txt'
+  await publishPhoto({ ...params, takenAt: '2024-02' })
+  assert.deepEqual(changes(), { additions: [{ path, contents: Buffer.from('2024-02\n').toString('base64') }], deletions: [] })
+  await publishPhoto({ ...params, takenAt: '' })
+  assert.deepEqual(changes(), { additions: [], deletions: [{ path }] })
 })

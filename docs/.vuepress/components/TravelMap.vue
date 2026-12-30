@@ -6,6 +6,7 @@ import { places } from '../data/places.js'
 import photos from '@temp/photos.js'
 import RegionMap from './RegionMap.vue'
 import CityPostcard from './CityPostcard.vue'
+import { award } from './cabin.js'
 import { distanceKm } from './placeMap.js'
 
 const focusPlaces = shallowRef(places)
@@ -75,6 +76,7 @@ onMounted(() => {
     const target = places.find(p => p.name === name || p.fullName === name)
     missing.value = name !== undefined && !target
     if (target) {
+      award('explore')
       if (target.name !== current.value.name || focusPlaces.value === places) center(target)
     } else {
       current.value = places[0]

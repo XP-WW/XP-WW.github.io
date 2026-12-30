@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDarkMode } from 'vuepress-theme-hope/client'
 import FrameStudio from './FrameStudio.vue'
 import Wallpaper from './Wallpaper.vue'
+import { award } from './cabin.js'
 import SiteIcon from './SiteIcon.vue'
 import { createLake, width, shore, depth } from './pixelLake.js'
 import { maxLength, parseWave } from './waveFormula.js'
@@ -60,6 +61,7 @@ function run(source, feedback = '已运行新公式。') {
     paint(next, time)
     wave = next
     active.value = source
+    award('lab')
     message.value = feedback
     error.value = ''
   } catch (e) {

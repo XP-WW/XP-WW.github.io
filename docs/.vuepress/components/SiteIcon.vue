@@ -2,6 +2,12 @@
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 20 } })
 
 const paths = {
+  paw: 'M7 19c-3 0-4-3-1-6l3-3q3-3 6 0l3 3c3 3 2 6-1 6-2 0-3-1-5-1s-3 1-5 1ZM5 8a1.5 2 0 1 0 0 .1m5-4a1.5 2 0 1 0 0 .1m6 0a1.5 2 0 1 0 0 .1M21 8a1.5 2 0 1 0 0 .1',
+  star: 'M12 2l3 6.5 7 1-5.1 5 1.2 7L12 18l-6.1 3.5 1.2-7-5.1-5 7-1Z',
+  mail: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm-1 2 9 7 9-7',
+  tree: 'M12 2 5 12h3l-5 6h18l-5-6h3ZM12 18v4',
+  spark: 'M10 4c1 6 2 8 8 9-6 1-7 3-8 9-1-6-2-8-8-9 6-1 7-3 8-9ZM19 1v7m-3.5-3.5h7',
+  medal: 'M4 2h5l4 7M20 2h-5l-4 7M5 15a7 7 0 1 0 14 0 7 7 0 0 0-14 0ZM12 12v6m-2-4 2-2',
   bookmark: 'M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1Z',
   timer: 'M21 14a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM10 1h4m-2 4V1m6.4 6.6L21 5m-9 9 3-4',
   fullscreen: 'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5',

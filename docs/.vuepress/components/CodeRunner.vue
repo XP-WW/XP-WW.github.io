@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import SiteIcon from './SiteIcon.vue'
 import frameSource from './codeRunnerFrame.html?raw'
+import { award } from './cabin.js'
 
 const props = defineProps({
   code: { type: String, required: true },
@@ -32,6 +33,7 @@ function receive(event) {
   if (data?.type !== 'js-result' || typeof data.output !== 'string' || typeof data.error !== 'string') return
   output.value = data.output.slice(0, 4200)
   error.value = data.error.slice(0, 500)
+  if (!error.value) award('lab')
   dispose()
 }
 

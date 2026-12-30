@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouteLink, useRoute, useRouter, withoutScrollRestoration } from 'vuepress/client'
 import photos from '@temp/photos.js'
+import { buildTimeline, formatTakenAt, photoCity } from '../photoTimeline.js'
 import SiteIcon from './SiteIcon.vue'
 import PhotoPublisher from './PhotoPublisher.vue'
 
@@ -9,8 +10,19 @@ const viewer = ref(null)
 const publisher = ref(null)
 const strip = ref(null)
 const index = ref(-1)
-const current = computed(() => photos[index.value])
-const multiple = photos.length > 1
+const all = buildTimeline(photos)
+const cities = [...new Set(photos.map(photoCity))]
+const month = ref('')
+const city = ref('')
+const timeline = computed(() => month.value || city.value ? buildTimeline(photos, month.value, city.value) : all)
+const visible = computed(() => timeline.value.items)
+const multiple = computed(() => visible.value.length > 1)
+const current = computed(() => visible.value[index.value])
+const playing = ref(false)
+const canExpand = ref(false)
+const fullscreen = ref(false)
+let ownedFullscreen = false
+let timer
 const route = useRoute()
 const router = useRouter()
 const missing = ref(false)
@@ -19,38 +31,115 @@ const manualLink = ref('')
 const linkField = ref(null)
 let copyTimer
 
-function editCaption() {
+function captionInfo(photo) {
+  const day = photo.takenAt?.slice(8)
+  return [photo.place, day ? Number(day) + ' 日' : ''].filter(Boolean).join(' · ')
+}
+
+function editPhoto() {
   const item = current.value
   viewer.value.close()
   publisher.value.edit(item)
 }
 
 // 用文件名定位，后续新增照片不会改变已分享的链接。切图不占用浏览历史。
-function setPhoto(id) {
+function updateQuery(values) {
   router.replace(withoutScrollRestoration({
     path: route.path,
-    query: { ...route.query, photo: id },
+    query: { ...route.query, ...values },
     hash: route.hash,
   }))
 }
 
-function view(i) {
-  const photo = photos[(i + photos.length) % photos.length]
-  if (photo !== current.value) setPhoto(photo.id)
+function view(i, auto = false) {
+  if (!auto) playing.value = false
+  const list = visible.value
+  const photo = list[(i + list.length) % list.length]
+  if (photo && photo !== current.value) updateQuery({ photo: photo.id })
+}
+
+function select(month, city) {
+  updateQuery({ month: month || undefined, city: city || undefined, photo: undefined })
+}
+
+function syncScreen() {
+  fullscreen.value = !!document.fullscreenElement
+  if (!fullscreen.value && ownedFullscreen) {
+    playing.value = false
+    ownedFullscreen = false
+  }
+}
+
+function exitScreen() {
+  if (ownedFullscreen && document.fullscreenElement === document.documentElement) {
+    document.exitFullscreen().catch(() => {})
+  }
+}
+
+function expand() {
+  if (fullscreen.value) {
+    document.exitFullscreen().catch(() => {})
+  } else if (canExpand.value) {
+    // dialog 不能直接请求全屏。请求失败时保留覆盖整个视口的大图。
+    document.documentElement.requestFullscreen().then(() => {
+      ownedFullscreen = true
+      if (!viewer.value?.open && !playing.value) exitScreen()
+    }).catch(() => {})
+  }
+}
+
+function start() {
+  playing.value = true
+  if (!fullscreen.value) expand()
+  view(0, true)
+}
+
+function hidden() {
+  if (document.hidden) playing.value = false
+}
+
+function keydown(event) {
+  if (event.target.tagName === 'INPUT' || event.altKey || event.ctrlKey || event.metaKey || !multiple.value) return
+  const next = { ArrowLeft: index.value - 1, ArrowRight: index.value + 1, Home: 0, End: visible.value.length - 1 }[event.key]
+  if (next !== undefined) view(next)
+  else if (event.key.toLowerCase() === 'p' && !event.repeat) playing.value = !playing.value
+  else return
+  event.preventDefault()
 }
 
 function onClose() {
-  if (current.value && viewer.value?.open === false) setPhoto(undefined)
+  playing.value = false
+  exitScreen()
+  if (current.value && viewer.value?.open === false) {
+    // 如果旧分享指向已修改地点或日期的照片，关闭后保留实际浏览的列表。
+    select(month.value, city.value)
+  }
 }
 
+watch([playing, current], () => {
+  clearTimeout(timer)
+  if (playing.value && current.value && multiple.value) {
+    timer = setTimeout(() => view(index.value + 1, true), 5000)
+  }
+})
+
 onMounted(() => {
-  watch(() => route.query.photo, async id => {
+  canExpand.value = !!document.fullscreenEnabled
+  syncScreen()
+  document.addEventListener('fullscreenchange', syncScreen)
+  document.addEventListener('visibilitychange', hidden)
+  watch(() => route.query, async ({ photo: id, month: m, city: c }) => {
+    month.value = all.groups.some(group => group.key === m) ? m : ''
+    city.value = cities.includes(c) ? c : ''
+    // 旧链接中的筛选条件可能已过期。优先保证单张照片仍能打开。
+    if (id && !visible.value.some(photo => photo.id === id)) month.value = city.value = ''
     clearTimeout(copyTimer)
     copied.value = false
     manualLink.value = ''
-    index.value = photos.findIndex(photo => photo.id === id)
+    index.value = visible.value.findIndex(photo => photo.id === id)
     missing.value = id !== undefined && !current.value
     if (!current.value) {
+      playing.value = false
       viewer.value?.close()
       return
     }
@@ -59,9 +148,16 @@ onMounted(() => {
     strip.value?.children[index.value]?.scrollIntoView({ block: 'nearest', inline: 'center' })
   }, { immediate: true })
 })
-onUnmounted(() => clearTimeout(copyTimer))
+onUnmounted(() => {
+  clearTimeout(copyTimer)
+  clearTimeout(timer)
+  document.removeEventListener('fullscreenchange', syncScreen)
+  document.removeEventListener('visibilitychange', hidden)
+  exitScreen()
+})
 
 async function copyLink() {
+  playing.value = false
   const photo = current.value
   // 只分享公开照片，丢弃当前地址里的管理入口和其他参数。
   const url = new URL(location.pathname, location.origin)
@@ -85,7 +181,7 @@ async function copyLink() {
 
 let origin = null
 function swipe(event) {
-  if (!origin || !multiple) return
+  if (!origin || !multiple.value) return
   const dx = event.changedTouches[0].clientX - origin.clientX
   const dy = event.changedTouches[0].clientY - origin.clientY
   if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) view(index.value + (dx < 0 ? 1 : -1))
@@ -108,35 +204,71 @@ function swipe(event) {
     <template v-else>
       <header class="heading">
         <h1>照片墙</h1>
-        <span><SiteIcon name="camera" /> {{ photos.length }} 张照片</span>
+        <span role="status">
+          <SiteIcon name="camera" />
+          {{ month || city ? visible.length + ' / ' : '' }}{{ photos.length }} 张照片
+        </span>
       </header>
 
-      <div class="gallery">
-        <button v-for="(photo, i) in photos" :key="photo.id" type="button" class="frame"
-          :style="{ '--ratio': photo.width / photo.height }" :aria-label="'查看大图，' + photo.title"
-          :aria-describedby="photo.description ? 'note-' + i : undefined" @click="view(i)">
-          <img :src="photo.thumb" :width="photo.width" :height="photo.height" :alt="photo.title"
-            :srcset="photo.width > photo.thumbWidth ? photo.thumb + ' ' + photo.thumbWidth + 'w, ' + photo.src + ' ' + photo.width + 'w' : undefined"
-            :sizes="!multiple || photo.width / photo.height >= 2 ? '90vw' : '(max-width: 720px) 92vw, 40vw'"
-            :loading="i < 3 ? 'eager' : 'lazy'" decoding="async" />
-          <span class="caption" :class="{ described: photo.description }">
-            <span class="copy">
-              <strong>{{ photo.title }}</strong>
-              <span v-if="photo.description" :id="'note-' + i">{{ photo.description }}</span>
-            </span>
-            <SiteIcon name="zoom" :size="19" />
-          </span>
+      <div v-if="photos.length > 1" class="controls">
+        <select v-if="all.groups.length > 1" :value="month" aria-label="按拍摄月份筛选"
+          @change="select($event.target.value, city)">
+          <option value="">全部月份</option>
+          <option v-for="group in all.groups" :key="group.key" :value="group.key">{{ group.label }}</option>
+        </select>
+        <select v-if="cities.length > 1" :value="city" aria-label="按城市筛选"
+          @change="select(month, $event.target.value)">
+          <option value="">全部城市</option>
+          <option v-for="name in cities" :key="name" :value="name">{{ name === 'unknown' ? '未标注城市' : name }}</option>
+        </select>
+        <button v-if="month || city" type="button" class="reset" @click="select('', '')">清除筛选</button>
+        <button v-if="multiple" type="button" class="slides" title="每 5 秒切换一张，按 P 暂停" @click="start">
+          <SiteIcon name="play" :size="15" />播放幻灯片
         </button>
       </div>
+      <p v-if="!visible.length" class="missing" role="status">这个月没有该城市的照片，请更换筛选条件。</p>
+      <div class="timeline" :class="{ track: timeline.groups.length > 1 }">
+        <section v-for="group in timeline.groups" :key="group.key">
+          <h2 v-if="photos.length > 1 || group.key !== 'unknown'">
+            {{ group.label }}<small v-if="photos.length > 1">{{ group.photos.length }} 张</small>
+          </h2>
+          <div class="gallery">
+            <button v-for="(photo, i) in group.photos" :key="photo.id" type="button" class="frame"
+              :style="{ '--ratio': photo.width / photo.height }" :aria-label="'查看大图，' + photo.title"
+              :aria-describedby="photo.description ? 'note-' + (group.start + i) : undefined" @click="view(group.start + i)">
+              <img :src="photo.thumb" :width="photo.width" :height="photo.height" :alt="photo.title"
+                :srcset="photo.width > photo.thumbWidth ? photo.thumb + ' ' + photo.thumbWidth + 'w, ' + photo.src + ' ' + photo.width + 'w' : undefined"
+                :sizes="group.photos.length === 1 || photo.width / photo.height >= 2 ? '90vw' : '(max-width: 720px) 92vw, 40vw'"
+                :loading="group.start + i < 3 ? 'eager' : 'lazy'" decoding="async" />
+              <span class="caption" :class="{ described: photo.description || photo.place || photo.takenAt }">
+                <span class="copy">
+                  <strong>{{ photo.title }}</strong>
+                  <span v-if="photo.place || photo.takenAt?.length === 10">{{ captionInfo(photo) }}</span>
+                  <span v-if="photo.description" :id="'note-' + (group.start + i)">{{ photo.description }}</span>
+                </span>
+                <SiteIcon name="zoom" :size="19" />
+              </span>
+            </button>
+          </div>
+        </section>
+      </div>
 
-      <dialog ref="viewer" class="viewer" aria-label="查看照片" @close="onClose"
-        @keydown.left.prevent="view(index - 1)" @keydown.right.prevent="view(index + 1)">
+      <dialog ref="viewer" class="viewer" aria-label="查看照片" @close="onClose" @keydown="keydown">
         <div class="bar">
-          <button class="share" type="button" @click="copyLink">
-            <SiteIcon :name="copied ? 'check' : 'copy'" :size="16" />
+          <span v-if="current" class="counter">{{ index + 1 }} / {{ visible.length }}</span>
+          <button v-if="multiple" type="button" aria-keyshortcuts="P" :aria-label="playing ? '暂停幻灯片' : '播放幻灯片'"
+            title="播放或暂停幻灯片 (P)" @click="playing = !playing">
+            <SiteIcon :name="playing ? 'pause' : 'play'" :size="17" />
+            <span>{{ playing ? '暂停' : '播放' }}</span>
+          </button>
+          <button class="share" type="button" aria-label="复制照片链接" title="复制照片链接" @click="copyLink">
+            <SiteIcon :name="copied ? 'check' : 'copy'" :size="17" />
             <span aria-live="polite">{{ copied ? '已复制' : '复制链接' }}</span>
           </button>
-          <span v-if="current" class="counter">{{ index + 1 }} / {{ photos.length }}</span>
+          <button v-if="canExpand" type="button" :aria-label="fullscreen ? '退出全屏' : '进入全屏'"
+            :title="fullscreen ? '退出全屏' : '进入全屏'" @click="expand">
+            <SiteIcon :name="fullscreen ? 'minimize' : 'fullscreen'" :size="18" />
+          </button>
           <button class="dismiss" type="button" aria-label="关闭大图" autofocus @click="viewer.close()">
             <SiteIcon name="close" :size="24" />
           </button>
@@ -151,15 +283,16 @@ function swipe(event) {
             </template>
           </div>
           <div class="details">
-            <div aria-live="polite" aria-atomic="true">
+            <div :aria-live="playing ? 'off' : 'polite'" aria-atomic="true">
               <strong>{{ current.title }}</strong>
+              <time v-if="current.takenAt" :datetime="current.takenAt">{{ formatTakenAt(current.takenAt) }}</time>
               <RouteLink v-if="current.place" class="city" :to="'/footprints.html?place=' + encodeURIComponent(current.place)">
                 <SiteIcon name="pin" :size="16" />{{ current.place }} · 在旅行地图查看
               </RouteLink>
               <p v-if="current.description" :key="current.id">{{ current.description }}</p>
             </div>
-            <button v-if="publisher?.ready" type="button" class="edit" @click="editCaption">
-              编辑描述和地点
+            <button v-if="publisher?.ready" type="button" class="edit" @click="editPhoto">
+              编辑照片信息
             </button>
             <label v-if="manualLink" class="manual-link">
               请手动复制照片链接
@@ -167,7 +300,7 @@ function swipe(event) {
                 @keydown.left.stop @keydown.right.stop />
             </label>
             <div v-if="multiple" ref="strip" class="strip">
-              <button v-for="(photo, i) in photos" :key="photo.id" type="button"
+              <button v-for="(photo, i) in visible" :key="photo.id" type="button"
                 :aria-label="'跳转到' + photo.title" :aria-current="index === i ? 'true' : undefined" @click="view(i)">
                 <img :src="photo.thumb" alt="" loading="lazy" />
               </button>
@@ -240,6 +373,66 @@ function swipe(event) {
   span { display: inline-flex; align-items: center; gap: 9px; color: var(--vp-c-text-subtle); font-size: .95rem; }
 }
 
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 24px;
+  font-size: .92rem;
+  select, button {
+    border-radius: 12px;
+    color: var(--vp-c-text);
+    background: var(--vp-c-bg-elv);
+    padding: 0 12px;
+    height: 44px;
+    border: 1px solid var(--vp-c-border);
+    cursor: pointer;
+    font: inherit;
+  }
+  .reset { background: none; border: 0; color: var(--vp-c-accent); }
+  .slides {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    border: 0;
+    background: var(--vp-c-accent-bg);
+    color: var(--vp-c-accent-text);
+  }
+  .slides:hover { filter: brightness(1.1); }
+}
+.timeline {
+  h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 14px;
+    font-size: 1.08rem;
+    small { color: var(--vp-c-text-subtle); font-size: .88rem; font-weight: 400; }
+  }
+  &.track {
+    margin-left: 6px;
+    section {
+      position: relative;
+      border-left: 1px solid var(--vp-c-border);
+      padding: 0 0 34px 24px;
+      &::before {
+        position: absolute;
+        content: '';
+        top: 8px;
+        left: -5px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--vp-c-accent);
+        box-shadow: 0 0 0 4px var(--vp-c-accent-soft);
+      }
+      &:last-child { padding-bottom: 0; }
+    }
+    .frame:only-child { margin: 0; max-width: min(100%, 430px * var(--ratio)); }
+  }
+}
+
 // 用原片宽高比作为伸展权重，同一行等高且不裁切。
 .gallery {
   display: flex;
@@ -306,11 +499,9 @@ function swipe(event) {
   color: white;
   &[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
   &::backdrop { background: rgb(5 10 19 / 96%); }
-  .bar, .stage { position: relative; display: grid; place-items: center; }
-  .bar { height: 64px; }
-  .counter { letter-spacing: .1em; color: #d4dce9; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 2vw 8px; }
+  .counter { margin-right: auto; padding-left: 8px; color: #d4dce9; font-size: .88rem; font-variant-numeric: tabular-nums; }
   .bar button, .stage button {
-    position: absolute;
     background: #192333b5;
     border: 1px solid #ffffff26;
     display: grid;
@@ -320,9 +511,8 @@ function swipe(event) {
     border-radius: 50%;
     &:hover { background: #41506a; }
   }
-  .dismiss, .next { right: 2vw; }
-  .bar .share {
-    left: 2vw;
+  .next { right: 2vw; }
+  .bar button:has(span) {
     display: flex;
     gap: 6px;
     justify-content: center;
@@ -333,6 +523,10 @@ function swipe(event) {
   }
   .previous { left: 2vw; transform: rotate(180deg); }
   .stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    button { position: absolute; }
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     img { max-width: 90%; max-height: 100%; border-radius: 7px; object-fit: contain; }
   }
@@ -341,6 +535,7 @@ function swipe(event) {
     text-align: center;
     padding: 18px 0 max(20px, env(safe-area-inset-bottom));
     strong { display: block; padding: 0 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    time { display: inline-block; margin-top: 8px; color: #d4dce9; font-size: .88rem; }
     .city { display: inline-flex; align-items: center; gap: 5px; color: #99f4eb; font-size: .9rem; padding: 9px 12px; }
     p {
       margin: 6px auto 0;
@@ -423,12 +618,35 @@ function swipe(event) {
     p { font-size: .95rem; margin-top: 8px; }
   }
   .heading { margin: 4px 0 20px; span { font-size: .86rem; } }
+  .controls {
+    gap: 8px;
+    select { flex: 1 0 130px; padding: 0 6px; min-width: 0; }
+  }
+  .timeline.track section { padding-left: 14px; }
   .gallery { --row: 37vw; gap: 10px; }
   .frame { border-radius: 11px; max-width: 100%; }
-  .caption { font-size: .86rem; padding: 28px 12px 10px; gap: 6px; svg { display: none; } }
+  // 窄屏把说明放到图片下方，避免文字遮住横幅照片。
+  .wall .caption {
+    position: relative;
+    opacity: 1;
+    color: var(--vp-c-text);
+    background: var(--vp-c-bg-elv);
+    font-size: .9rem;
+    padding: 10px 12px;
+    gap: 6px;
+    svg { display: none; }
+    .copy span { color: var(--vp-c-text-mute); }
+  }
   .viewer .stage img { max-width: 100%; border-radius: 0; }
   .viewer .stage button { width: 36px; height: 36px; }
   .strip img { width: 46px; height: 38px; }
+}
+@media (max-width: 480px) {
+  .viewer .bar {
+    gap: 6px;
+    button:has(span) { padding: 0; width: 44px; }
+    button span { position: absolute; clip-path: inset(50%); }
+  }
 }
 @media (max-height: 480px) {
   .viewer .bar { height: 48px; }
