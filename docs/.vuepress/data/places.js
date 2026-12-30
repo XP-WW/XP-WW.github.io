@@ -3,7 +3,7 @@
 // 照片在站长入口手动关联，或用 photos/原文件名.place.txt 指定此处的 name。不读取拍摄定位。
 // 取自 GeoNames https://download.geonames.org/export/dump/cities15000.zip
 // CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ 。行尾编号对应 https://www.geonames.org/{编号}/ 。
-// WGS84 市区代表点，四舍五入至小数点后两位。自治州取州府康定、马尔康、西昌或大理的代表点。
+// WGS84 市区代表点，四舍五入至小数点后两位。自治州取州府康定、马尔康、西昌、大理或楚雄的代表点。
 // 仅用于标注到访的城市或州，不表示个人的具体落脚点或旅行顺序。
 export const places = [
   { name: '成都', fullName: '成都市', region: '四川', label: '常驻地', lat: 30.67, lon: 104.07, link: '/intro.html', linkText: '关于我' }, // 1815286
@@ -30,6 +30,7 @@ export const places = [
   { name: '怀化', fullName: '怀化市', region: '湖南', label: '到访', lat: 27.56, lon: 110.00 }, // 1807689
   { name: '郴州', fullName: '郴州市', region: '湖南', label: '到访', lat: 25.80, lon: 113.03 }, // 1815059
   { name: '大理', fullName: '大理白族自治州', region: '云南', label: '到访', lat: 25.58, lon: 100.21 }, // 1814093
+  { name: '楚雄', fullName: '楚雄彝族自治州', region: '云南', label: '到访', lat: 25.04, lon: 101.55 }, // 1814760
   { name: '海口', fullName: '海口市', region: '海南', label: '到访', lat: 20.03, lon: 110.35 }, // 1809078
   { name: '三亚', fullName: '三亚市', region: '海南', label: '到访', lat: 18.25, lon: 109.51 }, // 1796556
 ]
